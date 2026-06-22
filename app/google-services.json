@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "430073547998",
+    "project_id": "bibliotekos-sistema",
+    "storage_bucket": "bibliotekos-sistema.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:430073547998:android:c5833843f1072e239a064f",
+        "android_client_info": {
+          "package_name": "com.example.libraryapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDTh9gcYwNtkY1EqnD3UR757a78RUuU2j0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,46 @@
+package com.example.libraryapp.data.remote.dto
+
+data class UserNotificationDto(
+    val id: String,
+    val type: String?,
+    val kind: String? = null,
+    val ui: NotificationUiDto? = null,
+    val category: String? = null,
+    val icon: String? = null,
+    val color: String? = null,
+    val title: String?,
+    val message: String?,
+    val metadata: NotificationMetadataDto? = null,
+    val read_at: String? = null,
+    val created_at: String? = null,
+    val sender: NotificationSenderDto? = null
+)
+
+data class NotificationUiDto(
+    val type: String? = null,
+    val label: String? = null,
+    val category_key: String? = null,
+    val category: String? = null,
+    val icon: String? = null,
+    val color: String? = null
+)
+
+data class NotificationMetadataDto(
+    val reservation_id: Int? = null,
+    val book_id: Int? = null,
+    val book_title: String? = null,
+    val library_id: Int? = null,
+    val old_position: Int? = null,
+    val new_position: Int? = null,
+    val queue_position: Int? = null,
+    val due_at: String? = null,
+    val pickup_expires_at: String? = null,
+    val is_first_in_queue: Boolean? = null
+)
+
+
+
+
+
+
+
