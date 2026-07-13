@@ -127,7 +127,7 @@ fun MemberLoansScreen(
                     item { LoansEmptyCard("Pagal šį filtrą aktyvių knygų nerasta.") }
                 }
 
-                items(filteredLoans, key = { it.id }) { loan ->
+                items(filteredLoans, key = { it.id ?: it.hashCode() }) { loan ->
                     MemberLoanListCard(loan = loan)
                 }
             }

@@ -151,7 +151,7 @@ fun MemberReservationsScreen(
                     item { ReservationsEmptyCard("Pagal šią paiešką arba filtrą rezervacijų nerasta.") }
                 }
 
-                items(state.reservations, key = { it.id }) { reservation ->
+                items(state.reservations, key = { it.id ?: it.hashCode() }) { reservation ->
                     MemberReservationListCard(
                         reservation = reservation,
                         onOpenBook = {

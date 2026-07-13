@@ -3,7 +3,7 @@ package com.example.libraryapp.data.remote.dto
 import com.google.gson.annotations.SerializedName
 
 data class ReservationDto(
-    val id: Int,
+    val id: Int?,
     val library_id: Int?,
     val book_id: Int?,
     val user_id: Int?,

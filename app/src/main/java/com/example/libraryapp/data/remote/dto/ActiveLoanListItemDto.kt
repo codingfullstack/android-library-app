@@ -3,10 +3,10 @@ package com.example.libraryapp.data.remote.dto
 import com.google.gson.annotations.SerializedName
 
 data class ActiveLoanListItemDto(
-    val id: Int,
-    val library_id: Int,
-    val book_copy_id: Int,
-    val user_id: Int,
+    val id: Int?,
+    val library_id: Int?,
+    val book_copy_id: Int?,
+    val user_id: Int?,
     val borrowed_at: String?,
     val due_at: String?,
     val returned_at: String?,

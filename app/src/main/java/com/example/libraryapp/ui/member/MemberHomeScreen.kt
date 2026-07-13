@@ -207,7 +207,7 @@ private fun MemberDashboardContent(
                 EmptyActivityCard("Šiandien neturite aktyvių išduotų knygų.")
             }
         } else {
-            items(dashboard.recentLoans(), key = { it.id }) { loan ->
+            items(dashboard.recentLoans(), key = { it.id ?: it.hashCode() }) { loan ->
                 MemberLoanPreviewCard(loan = loan, onClick = onOpenLoans)
             }
         }
@@ -225,7 +225,7 @@ private fun MemberDashboardContent(
                 EmptyActivityCard("Aktyvių rezervacijų šiuo metu nėra.")
             }
         } else {
-            items(dashboard.recentReservations(), key = { it.id }) { reservation ->
+            items(dashboard.recentReservations(), key = { it.id ?: it.hashCode() }) { reservation ->
                 MemberReservationPreviewCard(reservation = reservation, onClick = onOpenReservations)
             }
         }

@@ -242,7 +242,7 @@ fun ActiveLoansScreen(
                         }
                     }
 
-                    items(filteredLoans, key = { it.id }) { loan ->
+                    items(filteredLoans, key = { it.id ?: it.book_copy_id ?: it.hashCode() }) { loan ->
                         ActiveLoanCard(
                             loan = loan,
                             isOverdue = isLoanOverdue(loan),
@@ -254,7 +254,7 @@ fun ActiveLoansScreen(
                                     }
                                 }
                             },
-                            onReturn = { viewModel.returnLoan(loan.book_copy_id) }
+                            onReturn = { loan.book_copy_id?.let(viewModel::returnLoan) }
                         )
                     }
                 }
