@@ -149,7 +149,7 @@ fun BorrowCopyDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Išduoti kopija",
+                        text = "Išduoti kopiją",
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.padding(24.dp)
                     )
@@ -402,7 +402,7 @@ fun BorrowCopyDialog(
                             enabled = canPatvirtinti,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Išduoti kopija")
+                            Text("Išduoti kopiją")
                         }
                     }
                 }
@@ -439,7 +439,6 @@ private fun memberInitials(name: String): String {
         .joinToString("") { part -> part.take(1).uppercase() }
         .ifBlank { "N" }
 }
-
 
 
 

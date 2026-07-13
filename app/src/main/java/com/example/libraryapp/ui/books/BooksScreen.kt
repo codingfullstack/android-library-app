@@ -631,7 +631,7 @@ private fun BookListCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "Kopiju: ${book.copies_count}",
+                    text = "Kopijų: ${book.copies_count}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

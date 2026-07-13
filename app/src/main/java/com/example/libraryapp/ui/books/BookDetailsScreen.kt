@@ -384,7 +384,7 @@ fun BookDetailsScreen(
 
                     if (canManageLoans) {
                         item {
-                            SectionTitle("Kopiju informacija")
+                            SectionTitle("Kopijų informacija")
                         }
 
                         items(book.bookCopies.orEmpty(), key = { it.id }) { copy ->
@@ -625,13 +625,13 @@ private fun BookStatsGrid(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SectionCaption("Kopiju informacija")
+            SectionCaption("Kopijų informacija")
             if (isMember) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    StatTile("Kopiju", totalCopies.toString(), Color(0xFFEAF7F2), Color(0xFF17875B), Icons.AutoMirrored.Filled.MenuBook, Modifier.weight(1f))
+                    StatTile("Kopijų", totalCopies.toString(), Color(0xFFEAF7F2), Color(0xFF17875B), Icons.AutoMirrored.Filled.MenuBook, Modifier.weight(1f))
                     VerticalDivider()
                     StatTile("Galimos", availableCopies.toString(), Color(0xFFEAF7F2), Color(0xFF17875B), Icons.Filled.Inventory2, Modifier.weight(1f))
                     VerticalDivider()
@@ -642,7 +642,7 @@ private fun BookStatsGrid(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    StatTile("Kopiju", totalCopies.toString(), Color(0xFFEAF7F2), Color(0xFF17875B), Icons.AutoMirrored.Filled.MenuBook, Modifier.weight(1f))
+                    StatTile("Kopijų", totalCopies.toString(), Color(0xFFEAF7F2), Color(0xFF17875B), Icons.AutoMirrored.Filled.MenuBook, Modifier.weight(1f))
                     VerticalDivider()
                     StatTile("Galimos", availableCopies.toString(), Color(0xFFEAF7F2), Color(0xFF17875B), Icons.Filled.Inventory2, Modifier.weight(1f))
                     VerticalDivider()
