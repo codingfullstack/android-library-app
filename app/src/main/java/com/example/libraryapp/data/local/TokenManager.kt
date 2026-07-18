@@ -28,14 +28,14 @@ class TokenManager(context: Context) {
     fun saveToken(token: String) {
         prefs.edit().putString(KEY_TOKEN, token).commit()
         if (BuildConfig.DEBUG) {
-            Log.d("AUTH", "TOKEN SAVED = $token")
+            Log.d("AUTH", "Token saved")
         }
     }
 
     fun getToken(): String? {
         val token = prefs.getString(KEY_TOKEN, null)
         if (BuildConfig.DEBUG) {
-            Log.d("AUTH", "TOKEN READ = $token")
+            Log.d("AUTH", "Token read: present=${!token.isNullOrBlank()}")
         }
         return token
     }

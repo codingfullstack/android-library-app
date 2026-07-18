@@ -17,7 +17,13 @@ data class NotificationUiModel(
     val categoryKey: String,
     val icon: ImageVector,
     val foreground: Color,
-    val background: Color
+    val background: Color,
+    val branchDetail: NotificationBranchDetail? = null
+)
+
+data class NotificationBranchDetail(
+    val label: String,
+    val name: String
 )
 
 fun UserNotificationDto.toNotificationUiModel(): NotificationUiModel {
@@ -29,8 +35,50 @@ fun UserNotificationDto.toNotificationUiModel(): NotificationUiModel {
         categoryKey = ui?.category_key ?: "info",
         icon = notificationIcon(ui?.icon ?: icon ?: "info"),
         foreground = palette.first,
-        background = palette.second
+        background = palette.second,
+        branchDetail = notificationBranchDetail()
     )
+}
+
+private fun UserNotificationDto.notificationBranchDetail(): NotificationBranchDetail? {
+    val metadata = metadata ?: return null
+    val typeKey = kind ?: type ?: ui?.type ?: return null
+
+    val detail = when (typeKey) {
+        "reservation_created", "reservation.created" -> {
+            metadata.branch_name
+                ?.takeIf { metadata.scope == "branch" }
+                ?.let { NotificationBranchDetail("Pasirinktas filialas", it) }
+        }
+
+        "reservation_ready", "reservation.ready",
+        "reservation_expired", "reservation.expired" -> {
+            metadata.pickup_branch_name
+                ?.let { NotificationBranchDetail("Atsiėmimo filialas", it) }
+        }
+
+        "reservation_cancelled", "reservation.cancelled" -> {
+            metadata.pickup_branch_name
+                ?.takeIf { metadata.was_ready == true }
+                ?.let { NotificationBranchDetail("Atsiėmimo filialas buvo", it) }
+        }
+
+        "reservation_fulfilled", "reservation.fulfilled" -> {
+            metadata.branch_name
+                ?.let { NotificationBranchDetail("Išduota filiale", it) }
+        }
+
+        "book_returned", "book.returned" -> {
+            metadata.branch_name
+                ?.let { NotificationBranchDetail("Grąžinta filiale", it) }
+        }
+
+        else -> null
+    }
+
+    return detail?.takeUnless { branch ->
+        message?.contains(branch.name, ignoreCase = true) == true
+    }
 }
 
 private fun notificationPalette(color: String): Pair<Color, Color> {

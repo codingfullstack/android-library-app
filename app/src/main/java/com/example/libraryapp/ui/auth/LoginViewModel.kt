@@ -1,10 +1,8 @@
 package com.example.libraryapp.ui.auth
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.libraryapp.BuildConfig
 import com.example.libraryapp.data.local.TokenManager
 import com.example.libraryapp.data.remote.ApiClient
 import com.example.libraryapp.data.remote.readApiErrorMessage
@@ -36,9 +34,6 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 val response = repository.login(email, password)
 
                 tokenManager.saveToken(response.token)
-                if (BuildConfig.DEBUG) {
-                    Log.d("AUTH", "TOKEN READ AFTER SAVE = ${tokenManager.getToken()}")
-                }
                 FcmTokenRegistrar.syncCurrentToken(getApplication())
 
                 _state.value = _state.value.copy(

@@ -149,7 +149,7 @@ fun BorrowCopyDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Išduoti kopiją",
+                        text = "Išduoti kopija",
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.padding(24.dp)
                     )
@@ -179,7 +179,12 @@ fun BorrowCopyDialog(
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Text("Nario nr.: ${reservation.user?.membership_number ?: "-"}")
-                                    Text("Galioja iki: ${formatApiDate(reservation.expires_at)}")
+                                    reservation.expires_at?.takeIf { reservation.is_ready == true }?.let {
+                                        Text("Galioja iki: ${formatApiDate(it)}")
+                                    }
+                                    reservation.pickup_branch?.name?.takeIf { reservation.is_ready == true }?.let {
+                                        Text("Atsiimti: $it")
+                                    }
                                 }
                             }
                         }
@@ -402,7 +407,7 @@ fun BorrowCopyDialog(
                             enabled = canPatvirtinti,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Išduoti kopiją")
+                            Text("Išduoti kopija")
                         }
                     }
                 }
@@ -439,7 +444,6 @@ private fun memberInitials(name: String): String {
         .joinToString("") { part -> part.take(1).uppercase() }
         .ifBlank { "N" }
 }
-
 
 
 

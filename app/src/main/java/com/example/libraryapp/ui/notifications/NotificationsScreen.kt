@@ -361,6 +361,17 @@ private fun NotificationCard(
                     overflow = TextOverflow.Ellipsis
                 )
 
+                tone.branchDetail?.let { branch ->
+                    Text(
+                        text = "${branch.label}: ${branch.name}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = tone.foreground,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,

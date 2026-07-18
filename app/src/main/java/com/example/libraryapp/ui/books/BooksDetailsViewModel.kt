@@ -175,7 +175,6 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
         memberId: Int? = null,
         scope: String? = null,
         branchId: Int? = null,
-        expiresAt: String? = null,
         notes: String? = null
     ) {
         viewModelScope.launch {
@@ -191,7 +190,6 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
                     userId = memberId,
                     scope = scope,
                     branchId = branchId,
-                    expiresAt = expiresAt,
                     notes = notes
                 )
                 val updatedBook = booksSaugykla.getBookDetails(bookId)

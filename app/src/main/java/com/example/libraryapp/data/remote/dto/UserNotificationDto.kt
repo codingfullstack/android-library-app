@@ -30,11 +30,23 @@ data class NotificationMetadataDto(
     val book_id: Int? = null,
     val book_title: String? = null,
     val library_id: Int? = null,
+    val scope: String? = null,
+    val branch_id: Int? = null,
+    val branch_name: String? = null,
+    val pickup_branch_id: Int? = null,
+    val pickup_branch_name: String? = null,
+    val loan_id: Int? = null,
+    val book_copy_id: Int? = null,
+    val inventory_code: String? = null,
     val old_position: Int? = null,
     val new_position: Int? = null,
     val queue_position: Int? = null,
     val due_at: String? = null,
+    val returned_at: String? = null,
     val pickup_expires_at: String? = null,
+    val reason: String? = null,
+    val overdue_days: Int? = null,
+    val was_ready: Boolean? = null,
     val is_first_in_queue: Boolean? = null
 )
 

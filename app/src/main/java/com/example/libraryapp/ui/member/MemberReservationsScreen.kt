@@ -500,11 +500,22 @@ private fun MemberReservationListCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                reservation.expires_at?.let {
+                reservation.expires_at?.takeIf { reservation.is_ready == true }?.let {
                     Text(
                         text = "Galioja iki: ${formatApiDateTime(it)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = if (reservation.is_current == true) tone.third else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                reservation.pickup_branch?.name?.takeIf { reservation.is_ready == true }?.let {
+                    Text(
+                        text = "Atsiimti: $it",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = tone.third,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

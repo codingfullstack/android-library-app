@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.libraryapp.data.local.TokenManager
 import com.example.libraryapp.data.remote.ApiClient
 import com.example.libraryapp.data.remote.dto.UserDto
+import com.example.libraryapp.data.remote.isSessionExpiredError
 import com.example.libraryapp.data.remote.readApiErrorMessage
 import com.example.libraryapp.data.repository.AuthSaugykla
 import com.example.libraryapp.notifications.FcmTokenRegistrar
@@ -15,7 +16,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import retrofit2.HttpException
 
 data class SessionState(
     val user: UserDto? = null,
@@ -51,7 +51,7 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
                     _state.value = SessionState(user = user, isLoading = false)
                 }
                 .onFailure { throwable ->
-                    val isAuthExpired = throwable is HttpException && throwable.code() in listOf(401, 403)
+                    val isAuthExpired = throwable.isSessionExpiredError()
                     val message = when (throwable) {
                         is IOException -> "Nepavyko patikrinti sesijos. Patikrinkite interneto ryšį."
                         else -> throwable.readApiErrorMessage("Nepavyko patikrinti sesijos.")

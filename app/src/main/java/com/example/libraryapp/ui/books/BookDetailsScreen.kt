@@ -106,9 +106,9 @@ fun BookDetailsScreen(
     var showReserveDialog by remember { mutableStateOf(false) }
     var reservationScope by remember { mutableStateOf("library") }
     var reservationBranchId by remember { mutableStateOf<Int?>(null) }
-    var reservationExpiresAt by remember { mutableStateOf("") }
     var reservationNotes by remember { mutableStateOf("") }
     val dateFormatter = remember { DateTimeFormatter.ofPattern("yyyy-MM-dd") }
+    val selectedCopy = book?.bookCopies.orEmpty().firstOrNull { it.id == selectedCopyId }
 
     LaunchedEffect(bookId) {
         viewModel.loadBook(bookId)
@@ -143,10 +143,7 @@ fun BookDetailsScreen(
         onDueDateInputChange = { dueDateInput = it },
         noDueDate = noDueDate,
         onNoDueDateChange = { noDueDate = it },
-        preferredReservation = book?.reservations
-            ?.filter { it.is_pending == true }
-            ?.sortedBy { it.queuePosition ?: Int.MAX_VALUE }
-            ?.firstOrNull(),
+        preferredReservation = selectedCopy?.currentReservation,
         overrideReservation = overrideReservation,
         onOverrideReservationChange = { overrideReservation = it },
         overrideReason = overrideReason,
@@ -194,8 +191,6 @@ fun BookDetailsScreen(
             memberQuery = it
             viewModel.searchMembers(it)
         },
-        expiresAt = reservationExpiresAt,
-        onExpiresAtChange = { reservationExpiresAt = it },
         notes = reservationNotes,
         onNotesChange = { reservationNotes = it },
         scope = reservationScope,
@@ -221,7 +216,6 @@ fun BookDetailsScreen(
                 memberId = member.id,
                 scope = reservationScope,
                 branchId = if (reservationScope == "branch" && !isStaff) reservationBranchId else null,
-                expiresAt = reservationExpiresAt.ifBlank { null },
                 notes = reservationNotes.ifBlank { null }
             )
             showReserveDialog = false
@@ -229,7 +223,6 @@ fun BookDetailsScreen(
             selectedMember = null
             reservationScope = if (isStaff) "branch" else "library"
             reservationBranchId = null
-            reservationExpiresAt = ""
             reservationNotes = ""
         },
         onDismiss = {
@@ -238,7 +231,6 @@ fun BookDetailsScreen(
             selectedMember = null
             reservationScope = if (isStaff) "branch" else "library"
             reservationBranchId = null
-            reservationExpiresAt = ""
             reservationNotes = ""
             viewModel.clearMembers()
         }
@@ -319,7 +311,6 @@ fun BookDetailsScreen(
                                     memberQuery = ""
                                     reservationScope = if (isStaff) "branch" else "library"
                                     reservationBranchId = null
-                                    reservationExpiresAt = ""
                                     reservationNotes = ""
                                     viewModel.searchMembers("")
                                 },
@@ -384,18 +375,13 @@ fun BookDetailsScreen(
 
                     if (canManageLoans) {
                         item {
-                            SectionTitle("Kopijų informacija")
+                            SectionTitle("Kopiju informacija")
                         }
 
                         items(book.bookCopies.orEmpty(), key = { it.id }) { copy ->
-                            val preferredReservationForCopy = activeReservations
-                                .filter { it.appliesTo(copy) }
-                                .sortedBy { it.queuePosition ?: Int.MAX_VALUE }
-                                .firstOrNull()
-
                             BookCopyCard(
                                 copy = copy,
-                                preferredReservation = preferredReservationForCopy,
+                                preferredReservation = copy.currentReservation,
                                 canManageLoans = canManageLoans,
                                 isActionLoading = state.isActionLoading,
                                 onBorrowForReservedUser = { reservedUserId ->
@@ -625,13 +611,13 @@ private fun BookStatsGrid(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SectionCaption("Kopijų informacija")
+            SectionCaption("Kopiju informacija")
             if (isMember) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    StatTile("Kopijų", totalCopies.toString(), Color(0xFFEAF7F2), Color(0xFF17875B), Icons.AutoMirrored.Filled.MenuBook, Modifier.weight(1f))
+                    StatTile("Kopiju", totalCopies.toString(), Color(0xFFEAF7F2), Color(0xFF17875B), Icons.AutoMirrored.Filled.MenuBook, Modifier.weight(1f))
                     VerticalDivider()
                     StatTile("Galimos", availableCopies.toString(), Color(0xFFEAF7F2), Color(0xFF17875B), Icons.Filled.Inventory2, Modifier.weight(1f))
                     VerticalDivider()
@@ -642,7 +628,7 @@ private fun BookStatsGrid(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    StatTile("Kopijų", totalCopies.toString(), Color(0xFFEAF7F2), Color(0xFF17875B), Icons.AutoMirrored.Filled.MenuBook, Modifier.weight(1f))
+                    StatTile("Kopiju", totalCopies.toString(), Color(0xFFEAF7F2), Color(0xFF17875B), Icons.AutoMirrored.Filled.MenuBook, Modifier.weight(1f))
                     VerticalDivider()
                     StatTile("Galimos", availableCopies.toString(), Color(0xFFEAF7F2), Color(0xFF17875B), Icons.Filled.Inventory2, Modifier.weight(1f))
                     VerticalDivider()
@@ -762,11 +748,21 @@ private fun MemberReservationInfoCard(
                     background = Color(0xFFF1EEFF),
                     foreground = Color(0xFF6C4BFF)
                 )
-                reservation.expires_at?.let {
+                reservation.expires_at?.takeIf { reservation.is_ready == true }?.let {
                     Text(
                         text = "Galioja iki ${formatApiDateTime(it)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                reservation.pickup_branch?.name?.takeIf { reservation.is_ready == true }?.let {
+                    Text(
+                        text = "Atsiimti: $it",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF6C4BFF),
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -959,11 +955,23 @@ private fun ReservationSummaryCard(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                    Text(
-                                        text = "Galioja iki: ${formatApiDateTime(reservation.expires_at)}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                    reservation.expires_at?.takeIf { reservation.is_ready == true }?.let {
+                                        Text(
+                                            text = "Galioja iki: ${formatApiDateTime(it)}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    reservation.pickup_branch?.name?.takeIf { reservation.is_ready == true }?.let {
+                                        Text(
+                                            text = "Atsiimti: $it",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = Color(0xFF6C4BFF),
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1203,12 +1211,22 @@ private fun BookCopyCard(
                         )
                     }
 
-                    preferredReservation?.let { reservation ->
+                    preferredReservation?.takeIf { it.is_ready == true }?.let { reservation ->
                         Text(
                             text = "Rezervuota iki: ${formatApiDateTime(reservation.expires_at)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF6C4BFF)
                         )
+                        reservation.pickup_branch?.name?.let {
+                            Text(
+                                text = "Atsiimti: $it",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFF6C4BFF),
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
 
                     activeLoan?.let {
@@ -1281,8 +1299,12 @@ private fun BookCopyCard(
                         InfoLine("Rezervavusio nario nr.", user.membership_number ?: "-")
                     }
 
-                    preferredReservation?.expires_at?.let {
+                    preferredReservation?.expires_at?.takeIf { preferredReservation.is_ready == true }?.let {
                         InfoLine("Galioja iki", formatApiDateTime(it))
+                    }
+
+                    preferredReservation?.pickup_branch?.name?.takeIf { preferredReservation.is_ready == true }?.let {
+                        InfoLine("Atsiimti", it)
                     }
 
                     activeLoan?.let {
@@ -1457,7 +1479,7 @@ private fun conditionLabel(value: String?): String {
 
 private fun BookDetailsDto.activeReservations(): List<ReservationDto> {
     return reservations
-        ?.filter { it.is_pending == true }
+        ?.filter { it.is_pending == true || it.is_ready == true }
         ?.sortedBy { it.queuePosition ?: Int.MAX_VALUE }
         .orEmpty()
 }
@@ -1468,15 +1490,6 @@ private fun BookDetailsDto.reservationBranchOptions(): List<BranchDto> {
         .mapNotNull { it.branch }
         .distinctBy { it.id }
         .sortedBy { it.name }
-}
-
-private fun ReservationDto.appliesTo(copy: BookCopyDto): Boolean {
-    if (library_id != copy.library_id) return false
-
-    return when (scope) {
-        "branch" -> branch_id == copy.branch?.id
-        else -> branch_id == null
-    }
 }
 
 

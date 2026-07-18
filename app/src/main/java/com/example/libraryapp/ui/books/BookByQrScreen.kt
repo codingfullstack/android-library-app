@@ -627,12 +627,22 @@ private fun QrCopyCard(
                         )
                     }
 
-                    reservation?.let {
+                    reservation?.takeIf { it.is_ready == true }?.let {
                         Text(
                             text = "Rezervuota iki: ${formatApiDateTime(it.expires_at)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF6C4BFF)
                         )
+                        it.pickup_branch?.name?.let { branchName ->
+                            Text(
+                                text = "Atsiimti: $branchName",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFF6C4BFF),
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
 
                     activeLoan?.let {
@@ -702,8 +712,12 @@ private fun QrCopyCard(
                         InfoLine("Rezervavusio nario nr.", user.membership_number ?: "-")
                     }
 
-                    reservation?.expires_at?.let {
+                    reservation?.expires_at?.takeIf { reservation.is_ready == true }?.let {
                         InfoLine("Galioja iki", formatApiDateTime(it))
+                    }
+
+                    reservation?.pickup_branch?.name?.takeIf { reservation.is_ready == true }?.let {
+                        InfoLine("Atsiimti", it)
                     }
 
                     activeLoan?.let {
@@ -927,5 +941,3 @@ private fun conditionLabel(value: String?): String {
         else -> normalized ?: "-"
     }
 }
-
-

@@ -12,13 +12,17 @@ data class ReservationDto(
     val status: String?,
     val status_label: String?,
     val reserved_at: String?,
+    val ready_at: String?,
     val expires_at: String?,
     val notes: String?,
     val is_pending: Boolean?,
+    val is_ready: Boolean?,
     val is_current: Boolean?,
+    val reservation_scope: String?,
     val book: BookByQrDto?,
     val user: LoanUserDto?,
     val branch: BranchDto?,
+    val pickup_branch: BranchDto?,
     @SerializedName("queue_position")
     val queuePosition: Int?
 )

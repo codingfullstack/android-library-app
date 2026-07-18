@@ -751,11 +751,21 @@ private fun MemberReservationPreviewCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                reservation.expires_at?.let {
+                reservation.expires_at?.takeIf { reservation.is_ready == true }?.let {
                     Text(
                         text = "Galioja iki ${formatApiDateTime(it)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                reservation.pickup_branch?.name?.takeIf { reservation.is_ready == true }?.let {
+                    Text(
+                        text = "Atsiimti: $it",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF6C4BFF),
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

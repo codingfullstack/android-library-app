@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.net.URI
 
 plugins {
     alias(libs.plugins.android.application)
@@ -24,19 +25,26 @@ android {
 
     buildTypes {
         debug {
+            val debugApiBaseUrl = project.findProperty("API_BASE_URL")?.toString()
+                ?: "http://192.168.32.12:8000/api/"
             buildConfigField(
                 "String",
                 "API_BASE_URL",
-                "\"${project.findProperty("API_BASE_URL") ?: "https://projektas.link/api/"}\""
+                "\"$debugApiBaseUrl\""
             )
         }
 
         release {
             isMinifyEnabled = true
+            val releaseApiBaseUrl = project.findProperty("API_RELEASE_BASE_URL")?.toString()
+                ?: "https://projektas.link/api/"
+            require(URI(releaseApiBaseUrl).scheme.equals("https", ignoreCase = true)) {
+                "Release API base URL must use HTTPS. Set API_RELEASE_BASE_URL to an https:// URL."
+            }
             buildConfigField(
                 "String",
                 "API_BASE_URL",
-                "\"${project.findProperty("API_BASE_URL") ?: "https://api.example.com/api/"}\""
+                "\"$releaseApiBaseUrl\""
             )
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

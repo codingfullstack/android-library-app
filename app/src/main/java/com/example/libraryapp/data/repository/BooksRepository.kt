@@ -57,7 +57,6 @@ class BooksSaugykla(
         userId: Int? = null,
         scope: String? = null,
         branchId: Int? = null,
-        expiresAt: String? = null,
         notes: String? = null
     ): CreateReservationResponse {
         return api.createReservation(
@@ -66,7 +65,6 @@ class BooksSaugykla(
                 user_id = userId,
                 scope = scope,
                 branch_id = branchId,
-                expires_at = expiresAt,
                 notes = notes
             )
         )

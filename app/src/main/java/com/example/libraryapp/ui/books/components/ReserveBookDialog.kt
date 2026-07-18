@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Business
-import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ExpandMore
@@ -63,8 +62,6 @@ fun ReserveBookDialog(
     visible: Boolean,
     memberQuery: String,
     onMemberQueryChange: (String) -> Unit,
-    expiresAt: String,
-    onExpiresAtChange: (String) -> Unit,
     notes: String,
     onNotesChange: (String) -> Unit,
     scope: String,
@@ -125,8 +122,6 @@ fun ReserveBookDialog(
             } else {
                 ReservationFormContent(
                     selectedMember = selectedMember,
-                    expiresAt = expiresAt,
-                    onExpiresAtChange = onExpiresAtChange,
                     notes = notes,
                     onNotesChange = onNotesChange,
                     scope = scope,
@@ -153,8 +148,6 @@ fun ReserveBookDialog(
 @Composable
 private fun ReservationFormContent(
     selectedMember: MemberDto?,
-    expiresAt: String,
-    onExpiresAtChange: (String) -> Unit,
     notes: String,
     onNotesChange: (String) -> Unit,
     scope: String,
@@ -185,11 +178,6 @@ private fun ReservationFormContent(
         SelectedMemberCard(
             member = selectedMember,
             onChangeMember = onChangeMember
-        )
-
-        CompactDateField(
-            value = expiresAt,
-            onValueChange = onExpiresAtChange
         )
 
         OutlinedTextField(
@@ -467,32 +455,6 @@ private fun MemberAvatar(name: String) {
             )
         }
     }
-}
-
-@Composable
-private fun CompactDateField(
-    value: String,
-    onValueChange: (String) -> Unit
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { input ->
-            if (input.all { it.isDigit() || it == '-' } && input.length <= 10) {
-                onValueChange(input)
-            }
-        },
-        label = { Text("Galioja iki") },
-        trailingIcon = {
-            Icon(
-                imageVector = Icons.Filled.CalendarToday,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-        },
-        modifier = Modifier.fillMaxWidth(),
-        singleLine = true,
-        shape = RoundedCornerShape(10.dp)
-    )
 }
 
 @Composable

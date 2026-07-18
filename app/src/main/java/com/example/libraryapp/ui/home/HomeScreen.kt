@@ -168,7 +168,7 @@ fun HomeScreen(
                 StatsGrid(
                     items = listOf(
                         StatUiItem(
-                            title = "Kopijos",
+                            title = "Egzemplioriai",
                             value = bookCopiesCount.toString(),
                             subtitle = "Iš viso",
                             icon = Icons.AutoMirrored.Filled.MenuBook,

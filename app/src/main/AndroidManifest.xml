@@ -15,7 +15,6 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.LibraryApp"
-        android:usesCleartextTraffic="true"
         tools:targetApi="31">
         <service
             android:name=".notifications.LibraryFirebaseMessagingService"
