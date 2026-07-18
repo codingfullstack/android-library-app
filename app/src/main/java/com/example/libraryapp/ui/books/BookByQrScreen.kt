@@ -713,7 +713,11 @@ private fun QrCopyCard(
                     }
 
                     reservation?.expires_at?.takeIf { reservation.is_ready == true }?.let {
-                        InfoLine("Galioja iki", formatApiDateTime(it))
+                        InfoLine("Atsiimti iki", formatApiDateTime(it))
+                    }
+
+                    reservation?.ready_at?.takeIf { reservation.is_ready == true }?.let {
+                        InfoLine("Paruošta nuo", formatApiDateTime(it))
                     }
 
                     reservation?.pickup_branch?.name?.takeIf { reservation.is_ready == true }?.let {

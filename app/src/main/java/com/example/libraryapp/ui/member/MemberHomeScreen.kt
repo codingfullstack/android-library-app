@@ -746,14 +746,30 @@ private fun MemberReservationPreviewCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = "Eiles vieta: ${reservation.queuePosition ?: "-"}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (reservation.is_ready == true) {
+                    Text(
+                        text = "Būsena: Paruošta atsiimti",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        text = "Jūsų vieta: ${reservation.queuePosition ?: "-"}${reservation.queueSize?.let { " iš $it" } ?: ""}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
                 reservation.expires_at?.takeIf { reservation.is_ready == true }?.let {
                     Text(
-                        text = "Galioja iki ${formatApiDateTime(it)}",
+                        text = "Atsiimti iki ${formatApiDateTime(it)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                reservation.ready_at?.takeIf { reservation.is_ready == true }?.let {
+                    Text(
+                        text = "Paruošta nuo ${formatApiDateTime(it)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

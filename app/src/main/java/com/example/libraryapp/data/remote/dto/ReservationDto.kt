@@ -24,7 +24,9 @@ data class ReservationDto(
     val branch: BranchDto?,
     val pickup_branch: BranchDto?,
     @SerializedName("queue_position")
-    val queuePosition: Int?
+    val queuePosition: Int?,
+    @SerializedName("queue_size")
+    val queueSize: Int?
 )
 
 

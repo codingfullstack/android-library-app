@@ -744,13 +744,28 @@ private fun MemberReservationInfoCard(
             )
             memberReservations.firstOrNull()?.let { reservation ->
                 StatusBadge(
-                    text = "Jūs jau esate eilėje",
+                    text = if (reservation.is_ready == true) "Paruošta atsiimti" else "Jūs jau esate eilėje",
                     background = Color(0xFFF1EEFF),
                     foreground = Color(0xFF6C4BFF)
                 )
+                if (reservation.is_ready != true) {
+                    Text(
+                        text = "Jūsų vieta: ${reservation.queuePosition ?: "-"}${reservation.queueSize?.let { " iš $it" } ?: ""}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
                 reservation.expires_at?.takeIf { reservation.is_ready == true }?.let {
                     Text(
-                        text = "Galioja iki ${formatApiDateTime(it)}",
+                        text = "Atsiimti iki ${formatApiDateTime(it)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                reservation.ready_at?.takeIf { reservation.is_ready == true }?.let {
+                    Text(
+                        text = "Paruošta nuo ${formatApiDateTime(it)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -946,7 +961,7 @@ private fun ReservationSummaryCard(
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
-                                        text = "Pirma rezervacija eilėje",
+                                        text = if (reservation.is_ready == true) "Paruošta atsiimti" else "Pirma rezervacija eilėje",
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -957,7 +972,14 @@ private fun ReservationSummaryCard(
                                     )
                                     reservation.expires_at?.takeIf { reservation.is_ready == true }?.let {
                                         Text(
-                                            text = "Galioja iki: ${formatApiDateTime(it)}",
+                                            text = "Atsiimti iki: ${formatApiDateTime(it)}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    reservation.ready_at?.takeIf { reservation.is_ready == true }?.let {
+                                        Text(
+                                            text = "Paruošta nuo: ${formatApiDateTime(it)}",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -991,12 +1013,12 @@ private fun ReservationSummaryCard(
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Text(
-                                        text = "1 eilėje",
+                                        text = if (reservation.is_ready == true) "Paruošta" else "${reservation.queuePosition ?: "-"}${reservation.queueSize?.let { " iš $it" } ?: ""}",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = if (reservations.size > 1) "Laukia dar ${reservations.size - 1}" else "Pirmumo teise",
+                                        text = if (reservation.is_ready == true) "Atsiėmimas" else "Vieta eilėje",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center
@@ -1300,7 +1322,11 @@ private fun BookCopyCard(
                     }
 
                     preferredReservation?.expires_at?.takeIf { preferredReservation.is_ready == true }?.let {
-                        InfoLine("Galioja iki", formatApiDateTime(it))
+                        InfoLine("Atsiimti iki", formatApiDateTime(it))
+                    }
+
+                    preferredReservation?.ready_at?.takeIf { preferredReservation.is_ready == true }?.let {
+                        InfoLine("Paruošta nuo", formatApiDateTime(it))
                     }
 
                     preferredReservation?.pickup_branch?.name?.takeIf { preferredReservation.is_ready == true }?.let {

@@ -180,7 +180,10 @@ fun BorrowCopyDialog(
                                     )
                                     Text("Nario nr.: ${reservation.user?.membership_number ?: "-"}")
                                     reservation.expires_at?.takeIf { reservation.is_ready == true }?.let {
-                                        Text("Galioja iki: ${formatApiDate(it)}")
+                                        Text("Atsiimti iki: ${formatApiDate(it)}")
+                                    }
+                                    reservation.ready_at?.takeIf { reservation.is_ready == true }?.let {
+                                        Text("Paruošta nuo: ${formatApiDate(it)}")
                                     }
                                     reservation.pickup_branch?.name?.takeIf { reservation.is_ready == true }?.let {
                                         Text("Atsiimti: $it")
@@ -444,7 +447,6 @@ private fun memberInitials(name: String): String {
         .joinToString("") { part -> part.take(1).uppercase() }
         .ifBlank { "N" }
 }
-
 
 
 
