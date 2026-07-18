@@ -1102,7 +1102,7 @@ private fun AboutBookCard(
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                text = "Zanrai",
+                text = "Žanrai",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
