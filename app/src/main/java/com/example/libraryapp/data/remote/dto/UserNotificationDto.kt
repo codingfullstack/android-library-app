@@ -8,6 +8,8 @@ data class UserNotificationDto(
     val category: String? = null,
     val icon: String? = null,
     val color: String? = null,
+    val badge: String? = null,
+    val priority: String? = null,
     val title: String?,
     val message: String?,
     val metadata: NotificationMetadataDto? = null,
