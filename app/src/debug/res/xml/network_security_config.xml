@@ -6,5 +6,6 @@
         <domain>10.0.2.2</domain>
         <domain>192.168.32.11</domain>
         <domain>192.168.32.12</domain>
+        <domain>192.168.32.13</domain>
     </domain-config>
 </network-security-config>

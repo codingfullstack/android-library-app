@@ -41,7 +41,7 @@ class SecurityConfigurationTest {
 
         assertTrue(manifest.contains("android:usesCleartextTraffic=\"true\""))
         assertTrue(networkConfig.contains("<domain-config cleartextTrafficPermitted=\"true\""))
-        assertTrue(buildGradle.contains("http://192.168.32.12:8000/api/"))
+        assertTrue(buildGradle.contains("http://192.168.32.13:8000/api/"))
     }
 
     @Test

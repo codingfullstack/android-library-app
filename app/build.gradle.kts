@@ -26,7 +26,7 @@ android {
     buildTypes {
         debug {
             val debugApiBaseUrl = project.findProperty("API_BASE_URL")?.toString()
-                ?: "http://192.168.32.12:8000/api/"
+                ?: "http://192.168.32.13:8000/api/"
             buildConfigField(
                 "String",
                 "API_BASE_URL",
