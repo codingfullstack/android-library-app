@@ -15,6 +15,9 @@ data class BookCopyDto(
     @SerializedName("condition_status")
     val condition_status: String?,
 
+    @SerializedName("condition_label")
+    val conditionLabel: String?,
+
     val notes: String?,
     val book: BookByQrDto?,
     val branch: BranchDto?,

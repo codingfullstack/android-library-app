@@ -64,6 +64,7 @@ import com.example.libraryapp.data.remote.dto.ReservationDto
 import com.example.libraryapp.ui.books.components.BorrowCopyDialog
 import com.example.libraryapp.ui.common.LibraryAppScaffold
 import com.example.libraryapp.ui.common.RefreshableContent
+import com.example.libraryapp.ui.common.conditionLabel
 import com.example.libraryapp.ui.common.formatApiDateTime
 import com.example.libraryapp.ui.common.isApiDateTimeOverdue
 import com.example.libraryapp.ui.common.normalizeStatus
@@ -254,7 +255,7 @@ fun BookByQrScreen(
                         QrCopyStatsCard(
                             hasActiveLoan = copy.activeLoan != null,
                             hasReservation = copy.currentReservation != null,
-                            condition = conditionLabel(copy.condition_status)
+                            condition = copy.conditionLabel ?: conditionLabel(copy.condition_status)
                         )
                     }
 
@@ -610,7 +611,7 @@ private fun QrCopyCard(
                                     )
                             )
                             Text(
-                                text = "Būklė: ${conditionLabel(copy.condition_status)}",
+                                text = "Būklė: ${copy.conditionLabel ?: conditionLabel(copy.condition_status)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -933,15 +934,5 @@ private fun StatusBadge(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
         )
-    }
-}
-
-private fun conditionLabel(value: String?): String {
-    return when (val normalized = normalizeStatus(value)) {
-        "nauja" -> "Nauja"
-        "gera" -> "Puiki"
-        "padėvėta" -> "Gera"
-        "sugadinta" -> "Pažeista"
-        else -> normalized ?: "-"
     }
 }

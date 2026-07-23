@@ -72,6 +72,7 @@ import com.example.libraryapp.ui.books.components.BorrowCopyDialog
 import com.example.libraryapp.ui.books.components.ReserveBookDialog
 import com.example.libraryapp.ui.common.LibraryAppScaffold
 import com.example.libraryapp.ui.common.RefreshableContent
+import com.example.libraryapp.ui.common.conditionLabel
 import com.example.libraryapp.ui.common.formatApiDateTime
 import com.example.libraryapp.ui.common.isApiDateTimeOverdue
 import com.example.libraryapp.ui.common.normalizeStatus
@@ -1216,7 +1217,7 @@ private fun BookCopyCard(
                                     )
                             )
                             Text(
-                                text = "Būklė: ${conditionLabel(copy.condition_status)}",
+                                text = "Būklė: ${copy.conditionLabel ?: conditionLabel(copy.condition_status)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1493,15 +1494,6 @@ private fun StatusBadge(
     }
 }
 
-private fun conditionLabel(value: String?): String {
-    return when (val normalized = normalizeStatus(value)) {
-        "nauja" -> "Nauja"
-        "gera" -> "Puiki"
-        "padėvėta" -> "Gera"
-        "sugadinta" -> "Pažeista"
-        else -> normalized ?: "-"
-    }
-}
 
 private fun BookDetailsDto.activeReservations(): List<ReservationDto> {
     return reservations
