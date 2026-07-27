@@ -19,7 +19,13 @@ class AuthInterceptor(
             requestBuilder.addHeader("Authorization", "Bearer $token")
         }
 
-        return chain.proceed(requestBuilder.build())
+        val response = chain.proceed(requestBuilder.build())
+
+        if (isSessionExpiredStatus(response.code)) {
+            tokenManager.clearToken()
+        }
+
+        return response
     }
 }
 

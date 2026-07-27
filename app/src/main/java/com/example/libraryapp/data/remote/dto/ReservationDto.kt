@@ -18,6 +18,8 @@ data class ReservationDto(
     val is_pending: Boolean?,
     val is_ready: Boolean?,
     val is_current: Boolean?,
+    val can_cancel: Boolean?,
+    val display_status: String?,
     val reservation_scope: String?,
     val book: BookByQrDto?,
     val user: LoanUserDto?,

@@ -14,6 +14,9 @@ data class BookDto(
     val loaned_copies_count: Int? = null,
     val unavailable_copies_count: Int? = null,
     val active_reservations_count: Int? = null,
+    val is_available: Boolean? = null,
+    val can_reserve: Boolean? = null,
+    val display_status: String? = null,
 
     val publisher: PublisherDto?,
     val category: CategoryDto?,
