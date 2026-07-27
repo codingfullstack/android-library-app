@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.example.libraryapp.MainActivity
 import kotlinx.coroutines.launch
 
@@ -134,13 +135,12 @@ fun LibraryAppScaffold(
 
             if (route == selectedRoute) return@launch
 
-            val popped = navController.popBackStack(route, false)
-
-            if (!popped) {
-                navController.navigate(route) {
-                    launchSingleTop = true
-                    restoreState = true
+            navController.navigate(route) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
                 }
+                launchSingleTop = true
+                restoreState = true
             }
         }
     }

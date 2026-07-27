@@ -55,7 +55,8 @@ fun PublicLibrariesScreen(
         RefreshableContent(
             isRefreshing = state.isRefreshing,
             onRefresh = viewModel::refresh,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            indicatorTopPadding = padding.calculateTopPadding()
         ) {
         when {
             state.isLoading -> PublicLibrariesLoading(padding)
@@ -70,6 +71,7 @@ fun PublicLibrariesScreen(
                 joiningLibraryId = state.joiningLibraryId,
                 message = state.message,
                 error = state.error,
+                isRefreshing = state.isRefreshing,
                 onJoin = viewModel::joinLibrary,
                 onRetry = viewModel::loadLibraries
             )
@@ -85,6 +87,7 @@ private fun PublicLibrariesContent(
     joiningLibraryId: Int?,
     message: String?,
     error: String?,
+    isRefreshing: Boolean,
     onJoin: (Int) -> Unit,
     onRetry: () -> Unit
 ) {
@@ -107,7 +110,7 @@ private fun PublicLibrariesContent(
             }
         }
 
-        if (libraries.isEmpty()) {
+        if (libraries.isEmpty() && !isRefreshing) {
             item {
                 EmptyPublicLibrariesCard(onRetry = onRetry)
             }

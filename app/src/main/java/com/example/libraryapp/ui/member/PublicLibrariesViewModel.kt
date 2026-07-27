@@ -35,7 +35,7 @@ class PublicLibrariesViewModel(application: Application) : AndroidViewModel(appl
         viewModelScope.launch {
             _state.update {
                 it.copy(
-                    isLoading = !isRefresh,
+                    isLoading = !isRefresh && it.libraries.isEmpty(),
                     isRefreshing = isRefresh,
                     error = null,
                     message = null
@@ -66,7 +66,7 @@ class PublicLibrariesViewModel(application: Application) : AndroidViewModel(appl
     }
 
     fun refresh() {
-        if (_state.value.isRefreshing) return
+        if (_state.value.isRefreshing || _state.value.isLoading) return
         loadLibraries(isRefresh = true)
     }
 

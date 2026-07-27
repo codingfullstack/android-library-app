@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class MemberByQrState(
-    val isLoading: Boolean = false,
+    val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isAdding: Boolean = false,
     val member: MemberDto? = null,
@@ -38,7 +38,13 @@ class MemberByQrViewModel(
 
     fun load(membershipNumber: String, isRefresh: Boolean = false) {
         if (membershipNumber.isBlank()) {
-            _state.update { it.copy(error = "Nario numeris tuščias.") }
+            _state.update {
+                it.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    error = "Nario numeris tuščias."
+                )
+            }
             return
         }
 
@@ -47,7 +53,7 @@ class MemberByQrViewModel(
         viewModelScope.launch {
             _state.update {
                 it.copy(
-                    isLoading = !isRefresh,
+                    isLoading = !isRefresh && it.member == null,
                     isRefreshing = isRefresh,
                     message = null,
                     error = null
@@ -78,7 +84,7 @@ class MemberByQrViewModel(
     }
 
     fun refresh() {
-        if (_state.value.isRefreshing) return
+        if (_state.value.isRefreshing || _state.value.isLoading) return
         currentMembershipNumber?.let { load(it, isRefresh = true) }
     }
 

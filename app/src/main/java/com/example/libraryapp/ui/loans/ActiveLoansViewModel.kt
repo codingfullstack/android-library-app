@@ -3,24 +3,34 @@ package com.example.libraryapp.ui.loans
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.libraryapp.data.pagination.PaginationState
 import com.example.libraryapp.data.remote.ApiClient
 import com.example.libraryapp.data.remote.dto.ActiveLoanListItemDto
 import com.example.libraryapp.data.remote.readApiErrorMessage
+import com.example.libraryapp.data.repository.LoanListFilters
 import com.example.libraryapp.data.repository.LoansSaugykla
 import com.example.libraryapp.data.repository.NotificationsSaugykla
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class ActiveLoansState(
-    val isLoading: Boolean = false,
-    val isRefreshing: Boolean = false,
+    val pagination: PaginationState<ActiveLoanListItemDto, LoanListFilters> = PaginationState(filters = LoanListFilters(), isLoading = true),
     val isActionLoading: Boolean = false,
-    val loans: List<ActiveLoanListItemDto> = emptyList(),
     val error: String? = null,
     val actionMessage: String? = null
-)
+) {
+    val loans: List<ActiveLoanListItemDto>
+        get() = pagination.items
+
+    val isLoading: Boolean
+        get() = pagination.isLoading
+
+    val isRefreshing: Boolean
+        get() = pagination.isRefreshing
+}
 
 class ActiveLoansViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -32,33 +42,58 @@ class ActiveLoansViewModel(application: Application) : AndroidViewModel(applicat
     val unreadCount: StateFlow<Int> = notificationsSaugykla.unreadCount
 
     init {
+        viewModelScope.launch {
+            repository.pagedLoans.collect { pagination ->
+                _state.update { current -> current.copy(pagination = pagination, error = pagination.error) }
+            }
+        }
         loadLoans()
     }
 
     fun loadLoans(isRefresh: Boolean = false) {
         viewModelScope.launch {
-            _state.value = _state.value.copy(
-                isLoading = !isRefresh,
-                isRefreshing = isRefresh,
-                error = null,
-                actionMessage = null
-            )
+            _state.update { it.copy(error = null, actionMessage = null) }
 
             try {
-                val loans = repository.getActiveLoans()
+                if (isRefresh) {
+                    repository.refresh()
+                } else {
+                    repository.loadFirstPage()
+                }
                 notificationsSaugykla.refreshUnreadCount()
-                _state.value = _state.value.copy(
-                    isLoading = false,
-                    isRefreshing = false,
-                    loans = loans
-                )
             } catch (e: Exception) {
-                _state.value = _state.value.copy(
-                    isLoading = false,
-                    isRefreshing = false,
-                    error = e.readApiErrorMessage("Nepavyko gauti aktyvių išduotų knygų.")
-                )
+                _state.update { it.copy(error = e.readApiErrorMessage("Nepavyko gauti aktyviu isduotu knygu.")) }
             }
+        }
+    }
+
+    fun loadMore() {
+        viewModelScope.launch {
+            repository.loadNextPage()
+        }
+    }
+
+    fun retry() {
+        viewModelScope.launch {
+            repository.retry()
+        }
+    }
+
+    fun updateFilters(
+        search: String = _state.value.pagination.filters.search,
+        viewFilter: String = _state.value.pagination.filters.viewFilter,
+        status: String? = _state.value.pagination.filters.status,
+        sort: String? = _state.value.pagination.filters.sort
+    ) {
+        viewModelScope.launch {
+            repository.updateFilters(
+                _state.value.pagination.filters.copy(
+                    search = search,
+                    viewFilter = viewFilter,
+                    status = status,
+                    sort = sort
+                )
+            )
         }
     }
 
@@ -77,17 +112,16 @@ class ActiveLoansViewModel(application: Application) : AndroidViewModel(applicat
 
             try {
                 val response = repository.returnBookCopy(bookCopyId)
-                val updated = repository.getActiveLoans()
+                repository.refresh()
 
                 _state.value = _state.value.copy(
                     isActionLoading = false,
-                    loans = updated,
                     actionMessage = response.message
                 )
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isActionLoading = false,
-                    error = e.readApiErrorMessage("Nepavyko grąžinti kopijos.")
+                    error = e.readApiErrorMessage("Nepavyko grazinti kopijos.")
                 )
             }
         }
@@ -97,10 +131,3 @@ class ActiveLoansViewModel(application: Application) : AndroidViewModel(applicat
         _state.value = _state.value.copy(actionMessage = null)
     }
 }
-
-
-
-
-
-
-

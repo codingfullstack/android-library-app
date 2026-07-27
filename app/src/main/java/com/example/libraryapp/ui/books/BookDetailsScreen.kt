@@ -72,6 +72,7 @@ import com.example.libraryapp.ui.books.components.BorrowCopyDialog
 import com.example.libraryapp.ui.books.components.ReserveBookDialog
 import com.example.libraryapp.ui.common.LibraryAppScaffold
 import com.example.libraryapp.ui.common.RefreshableContent
+import com.example.libraryapp.ui.common.conditionLabel
 import com.example.libraryapp.ui.common.formatApiDateTime
 import com.example.libraryapp.ui.common.isApiDateTimeOverdue
 import com.example.libraryapp.ui.common.normalizeStatus
@@ -101,8 +102,6 @@ fun BookDetailsScreen(
     var selectedMember by remember { mutableStateOf<MemberDto?>(null) }
     var dueDateInput by remember { mutableStateOf("") }
     var noDueDate by remember { mutableStateOf(false) }
-    var overrideReservation by remember { mutableStateOf(false) }
-    var overrideReason by remember { mutableStateOf("") }
     var showReserveDialog by remember { mutableStateOf(false) }
     var reservationScope by remember { mutableStateOf("library") }
     var reservationBranchId by remember { mutableStateOf<Int?>(null) }
@@ -131,23 +130,15 @@ fun BookDetailsScreen(
         selectedMember = selectedMember,
         onSelectMember = {
             selectedMember = it
-            overrideReservation = false
-            overrideReason = ""
         },
         onClearSelectedMember = {
             selectedMember = null
-            overrideReservation = false
-            overrideReason = ""
         },
         dueDateInput = dueDateInput,
         onDueDateInputChange = { dueDateInput = it },
         noDueDate = noDueDate,
         onNoDueDateChange = { noDueDate = it },
         preferredReservation = selectedCopy?.currentReservation,
-        overrideReservation = overrideReservation,
-        onOverrideReservationChange = { overrideReservation = it },
-        overrideReason = overrideReason,
-        onOverrideReasonChange = { overrideReason = it },
         isSearchingMembers = state.isSearchingMembers,
         members = state.members,
         onPatvirtinti = {
@@ -158,8 +149,6 @@ fun BookDetailsScreen(
                 readerUserId = member.id,
                 dueAt = if (noDueDate || dueDateInput.isBlank()) null else dueDateInput,
                 noDueDate = noDueDate,
-                overrideReservation = overrideReservation,
-                overrideReason = overrideReason.ifBlank { null }
             )
 
             showBorrowDialog = false
@@ -168,8 +157,6 @@ fun BookDetailsScreen(
             selectedMember = null
             dueDateInput = ""
             noDueDate = false
-            overrideReservation = false
-            overrideReason = ""
         },
         onDismiss = {
             showBorrowDialog = false
@@ -178,8 +165,6 @@ fun BookDetailsScreen(
             selectedMember = null
             dueDateInput = ""
             noDueDate = false
-            overrideReservation = false
-            overrideReason = ""
             viewModel.clearMembers()
         }
     )
@@ -247,7 +232,8 @@ fun BookDetailsScreen(
         RefreshableContent(
             isRefreshing = state.isRefreshing,
             onRefresh = viewModel::refresh,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            indicatorTopPadding = padding.calculateTopPadding()
         ) {
         when {
             state.isLoading -> {
@@ -391,8 +377,6 @@ fun BookDetailsScreen(
                                         readerUserId = reservedUserId,
                                         dueAt = LocalDate.now().plusDays(14).format(dateFormatter),
                                         noDueDate = false,
-                                        overrideReservation = false,
-                                        overrideReason = null
                                     )
                                 },
                                 onOpenBorrowDialog = {
@@ -402,8 +386,6 @@ fun BookDetailsScreen(
                                     selectedMember = null
                                     dueDateInput = LocalDate.now().plusDays(14).format(dateFormatter)
                                     noDueDate = false
-                                    overrideReservation = false
-                                    overrideReason = ""
                                     viewModel.searchMembers("")
                                 },
                                 onReturn = {
@@ -467,7 +449,7 @@ private fun BookHeroCard(
     val hasAvailableCopies = copies.any { it.status == "laisva" }
     val hasLoanedCopies = copies.any { normalizeStatus(it.status) in listOf("išduota", "vėluoja") }
     val hasOnlyUnavailableCopies = copies.isNotEmpty() && copies.all {
-        normalizeStatus(it.status) in listOf("prarasta", "sugadinta", "tvarkoma", "nurašyta")
+        normalizeStatus(it.status) in listOf("prarasta", "tvarkoma", "nurašyta")
     }
     val heroStatus = when {
         hasAvailableCopies -> Triple("Galima", Color(0xFFEAF7F2), Color(0xFF17875B))
@@ -1147,10 +1129,10 @@ private fun BookCopyCard(
         copy.location?.shelf
     ).joinToString(" / ").ifBlank { "-" }
     val statusTone = when (status) {
-        "laisva" -> Triple("Galima", Color(0xFFEAF7F2), Color(0xFF17875B))
-        "išduota", "vėluoja" -> Triple("Išduota", Color(0xFFFFF5E3), Color(0xFFEF9B0F))
-        "prarasta", "sugadinta", "tvarkoma", "nurašyta" -> Triple(statusLabel(status), Color(0xFFFFECEC), Color(0xFFE45757))
-        else -> Triple(status ?: "-", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
+        "laisva" -> Triple(copy.statusLabel ?: "Galima", Color(0xFFEAF7F2), Color(0xFF17875B))
+        "išduota", "vėluoja" -> Triple(copy.statusLabel ?: "Išduota", Color(0xFFFFF5E3), Color(0xFFEF9B0F))
+        "prarasta", "tvarkoma", "nurašyta" -> Triple(copy.statusLabel ?: statusLabel(status), Color(0xFFFFECEC), Color(0xFFE45757))
+        else -> Triple(copy.statusLabel ?: status ?: "-", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
     Card(
@@ -1216,7 +1198,7 @@ private fun BookCopyCard(
                                     )
                             )
                             Text(
-                                text = "Būklė: ${conditionLabel(copy.condition_status)}",
+                                text = "Būklė: ${copy.conditionLabel ?: conditionLabel(copy.condition_status)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1378,7 +1360,8 @@ private fun CopyActionBlock(
         ) {
             when (status) {
                 "laisva" -> if (canBorrow) {
-                    preferredReservation?.user?.let { reservedUser ->
+                    if (preferredReservation?.user != null) {
+                        val reservedUser = preferredReservation.user
                         Button(
                             onClick = { onBorrowForReservedUser(reservedUser.id) },
                             enabled = !isActionLoading,
@@ -1386,14 +1369,14 @@ private fun CopyActionBlock(
                         ) {
                             Text("Išduoti jam")
                         }
-                    }
-
-                    OutlinedButton(
-                        onClick = onOpenBorrowDialog,
-                        enabled = !isActionLoading,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(if (preferredReservation != null) "Išduoti kitam" else "Išduoti")
+                    } else {
+                        OutlinedButton(
+                            onClick = onOpenBorrowDialog,
+                            enabled = !isActionLoading,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Išduoti")
+                        }
                     }
                 }
 
@@ -1490,16 +1473,6 @@ private fun StatusBadge(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
         )
-    }
-}
-
-private fun conditionLabel(value: String?): String {
-    return when (val normalized = normalizeStatus(value)) {
-        "nauja" -> "Nauja"
-        "gera" -> "Puiki"
-        "padėvėta" -> "Gera"
-        "sugadinta" -> "Pažeista"
-        else -> normalized ?: "-"
     }
 }
 

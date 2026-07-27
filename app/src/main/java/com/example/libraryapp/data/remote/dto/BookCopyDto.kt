@@ -12,8 +12,14 @@ data class BookCopyDto(
     val barcode: String?,
     val status: String?,
 
+    @SerializedName("status_label")
+    val statusLabel: String?,
+
     @SerializedName("condition_status")
     val condition_status: String?,
+
+    @SerializedName("condition_label")
+    val conditionLabel: String?,
 
     val notes: String?,
     val book: BookByQrDto?,
@@ -36,7 +42,10 @@ data class BookCopyDto(
     val canManage: Boolean?,
 
     @SerializedName("available_lifecycle_transitions")
-    val availableLifecycleTransitions: List<String>?
+    val availableLifecycleTransitions: List<String>?,
+
+    @SerializedName("lifecycle_transition_labels")
+    val lifecycleTransitionLabels: Map<String, String>?
 )
 
 

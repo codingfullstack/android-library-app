@@ -47,6 +47,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +63,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.libraryapp.data.remote.dto.BookDto
 import com.example.libraryapp.ui.common.LibraryAppScaffold
+import com.example.libraryapp.ui.common.paginationBottomItem
 import com.example.libraryapp.ui.common.RefreshableContent
 import com.example.libraryapp.ui.common.SessionViewModel
 import com.example.libraryapp.MainActivity
@@ -97,6 +99,16 @@ fun BooksScreen(
     var selectedFilter by remember { mutableStateOf(BookFilter.ALL) }
     var selectedSort by remember { mutableStateOf(BookSort.TITLE_ASC) }
     val summary = state.dashboardSummary
+
+    LaunchedEffect(search, selectedFilter, selectedSort) {
+        viewModel.updateFilters(
+            search = search,
+            viewFilter = selectedFilter.name,
+            availability = selectedFilter.toApiAvailability(),
+            sort = selectedSort.apiSort,
+            direction = selectedSort.apiDirection
+        )
+    }
 
     val availableBooks = state.books.filter { it.availableCopiesCount() > 0 }
     val reservedBooks = state.books.filter { it.activeReservationsCount() > 0 }
@@ -140,7 +152,8 @@ fun BooksScreen(
         RefreshableContent(
             isRefreshing = state.isRefreshing,
             onRefresh = viewModel::refresh,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            indicatorTopPadding = padding.calculateTopPadding()
         ) {
         when {
             state.isLoading -> {
@@ -195,7 +208,7 @@ fun BooksScreen(
                         )
                     }
 
-                    if (filteredBooks.isEmpty()) {
+                    if (filteredBooks.isEmpty() && !state.pagination.isRefreshing) {
                         item {
                             EmptyResultsCard()
                         }
@@ -208,6 +221,12 @@ fun BooksScreen(
                             onClick = { navController.navigate("book_details/${book.id}") }
                         )
                     }
+
+                    paginationBottomItem(
+                        pagination = state.pagination,
+                        onLoadMore = viewModel::loadMore,
+                        onRetry = viewModel::retry
+                    )
                 }
             }
         }
@@ -809,6 +828,31 @@ private fun BookSort.toComparator(): Comparator<BookDto> {
             .thenBy { it.title.lowercase() }
     }
 }
+
+private fun BookFilter.toApiAvailability(): String? {
+    return when (this) {
+        BookFilter.ALL -> null
+        BookFilter.AVAILABLE -> "laisva"
+        BookFilter.ISSUED,
+        BookFilter.RESERVED -> null
+    }
+}
+
+private val BookSort.apiSort: String
+    get() = when (this) {
+        BookSort.TITLE_ASC,
+        BookSort.TITLE_DESC -> "title"
+        BookSort.COPIES_DESC -> "copies_count"
+        BookSort.YEAR_DESC -> "publication_year"
+    }
+
+private val BookSort.apiDirection: String
+    get() = when (this) {
+        BookSort.TITLE_ASC -> "asc"
+        BookSort.TITLE_DESC,
+        BookSort.COPIES_DESC,
+        BookSort.YEAR_DESC -> "desc"
+    }
 
 
 

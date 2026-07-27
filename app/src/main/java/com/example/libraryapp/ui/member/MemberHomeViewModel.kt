@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 data class MemberHomeState(
-    val isLoading: Boolean = false,
+    val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val user: UserDto? = null,
     val dashboard: MemberDashboardDto? = null,
@@ -32,6 +32,7 @@ class MemberHomeViewModel(application: Application) : AndroidViewModel(applicati
     private val _state = MutableStateFlow(MemberHomeState())
     val state: StateFlow<MemberHomeState> = _state.asStateFlow()
     val unreadCount: StateFlow<Int> = notificationsSaugykla.unreadCount
+    private var isDashboardRequestRunning = false
 
     init {
         loadDashboard()
@@ -39,8 +40,12 @@ class MemberHomeViewModel(application: Application) : AndroidViewModel(applicati
 
     fun loadDashboard(isRefresh: Boolean = false) {
         viewModelScope.launch {
-            _state.value = _state.value.copy(
-                isLoading = !isRefresh,
+            if (isDashboardRequestRunning) return@launch
+
+            isDashboardRequestRunning = true
+            val current = _state.value
+            _state.value = current.copy(
+                isLoading = !isRefresh && current.dashboard == null,
                 isRefreshing = isRefresh,
                 error = null
             )
@@ -63,12 +68,14 @@ class MemberHomeViewModel(application: Application) : AndroidViewModel(applicati
                     isRefreshing = false,
                     error = e.readApiErrorMessage("Nepavyko gauti nario duomenu.")
                 )
+            } finally {
+                isDashboardRequestRunning = false
             }
         }
     }
 
     fun refresh() {
-        if (_state.value.isRefreshing) return
+        if (_state.value.isRefreshing || _state.value.isLoading) return
         loadDashboard(isRefresh = true)
     }
 }

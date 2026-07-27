@@ -54,6 +54,14 @@ class SecurityConfigurationTest {
         assertFalse(loginViewModel.contains("TOKEN READ AFTER SAVE"))
     }
 
+    @Test
+    fun `auth interceptor clears stale token on unauthorized response`() {
+        val interceptor = projectFile("app/src/main/java/com/example/libraryapp/data/remote/AuthInterceptor.kt").readText()
+
+        assertTrue(interceptor.contains("shouldClearStoredSessionToken(requestHadBearerToken, response.code, request.url.encodedPath)"))
+        assertTrue(interceptor.contains("tokenManager.clearToken()"))
+    }
+
     private fun projectFile(path: String): File {
         val fromRoot = File(path)
         if (fromRoot.exists()) {

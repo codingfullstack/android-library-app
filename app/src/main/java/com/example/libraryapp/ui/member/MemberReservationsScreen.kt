@@ -53,17 +53,21 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.libraryapp.data.pagination.PaginationState
 import com.example.libraryapp.data.remote.ApiClient
 import com.example.libraryapp.data.remote.dto.ReservationDto
 import com.example.libraryapp.data.remote.dto.ReservationSummaryDto
 import com.example.libraryapp.data.remote.readApiErrorMessage
+import com.example.libraryapp.data.repository.ReservationListFilters
 import com.example.libraryapp.data.repository.ReservationsSaugykla
 import com.example.libraryapp.ui.common.LibraryAppScaffold
 import com.example.libraryapp.ui.common.RefreshableContent
 import com.example.libraryapp.ui.common.formatApiDateTime
+import com.example.libraryapp.ui.common.paginationBottomItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private enum class ReservationFilter {
@@ -77,7 +81,7 @@ private enum class ReservationFilter {
 private val ReservationFilter.apiStatus: String?
     get() = when (this) {
         ReservationFilter.ALL -> null
-        ReservationFilter.ACTIVE -> "rezervuota"
+        ReservationFilter.ACTIVE -> "active"
         ReservationFilter.FULFILLED -> "įvykdyta"
         ReservationFilter.CANCELLED -> "atšaukta"
         ReservationFilter.EXPIRED -> "pasibaigusi"
@@ -112,7 +116,8 @@ fun MemberReservationsScreen(
         RefreshableContent(
             isRefreshing = state.isRefreshing,
             onRefresh = viewModel::refresh,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            indicatorTopPadding = padding.calculateTopPadding()
         ) {
         when {
             state.isLoading -> LoadingState(padding, loadingMessage)
@@ -147,7 +152,7 @@ fun MemberReservationsScreen(
                     )
                 }
 
-                if (state.reservations.isEmpty()) {
+                if (state.reservations.isEmpty() && !state.pagination.isRefreshing) {
                     item { ReservationsEmptyCard("Pagal šią paiešką arba filtrą rezervacijų nerasta.") }
                 }
 
@@ -165,6 +170,12 @@ fun MemberReservationsScreen(
                         }
                     )
                 }
+
+                paginationBottomItem(
+                    pagination = state.pagination,
+                    onLoadMore = viewModel::loadMore,
+                    onRetry = viewModel::retry
+                )
             }
         }
         }
@@ -172,12 +183,19 @@ fun MemberReservationsScreen(
 }
 
 data class MemberReservationsState(
-    val isLoading: Boolean = false,
-    val isRefreshing: Boolean = false,
-    val reservations: List<ReservationDto> = emptyList(),
+    val pagination: PaginationState<ReservationDto, ReservationListFilters> = PaginationState(filters = ReservationListFilters(), isLoading = true),
     val summary: ReservationSummaryDto? = null,
     val error: String? = null
-)
+) {
+    val reservations: List<ReservationDto>
+        get() = pagination.items
+
+    val isLoading: Boolean
+        get() = pagination.isLoading
+
+    val isRefreshing: Boolean
+        get() = pagination.isRefreshing
+}
 
 class MemberReservationsViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = ReservationsSaugykla(ApiClient.create(application))
@@ -187,6 +205,16 @@ class MemberReservationsViewModel(application: Application) : AndroidViewModel(a
     private var currentStatus: String? = null
 
     init {
+        viewModelScope.launch {
+            repository.pagedReservations.collect { pagination ->
+                _state.update { current -> current.copy(pagination = pagination, error = pagination.error) }
+            }
+        }
+        viewModelScope.launch {
+            repository.summary.collect { summary ->
+                _state.update { current -> current.copy(summary = summary) }
+            }
+        }
         loadReservations()
     }
 
@@ -199,28 +227,24 @@ class MemberReservationsViewModel(application: Application) : AndroidViewModel(a
         currentStatus = status
 
         viewModelScope.launch {
-            _state.value = _state.value.copy(
-                isLoading = !isRefresh,
-                isRefreshing = isRefresh,
-                error = null
-            )
             try {
-                val response = repository.getReservations(
-                    search = search,
-                    status = status
-                )
-                _state.value = MemberReservationsState(
-                    isRefreshing = false,
-                    reservations = response.data,
-                    summary = response.summary
-                )
+                val filters = _state.value.pagination.filters.copy(search = search, status = status)
+                if (isRefresh) repository.refresh() else repository.updateFilters(filters)
             } catch (e: Exception) {
-                _state.value = _state.value.copy(
-                    isLoading = false,
-                    isRefreshing = false,
-                    error = e.readApiErrorMessage("Nepavyko gauti rezervacijų.")
-                )
+                _state.update { it.copy(error = e.readApiErrorMessage("Nepavyko gauti rezervaciju.")) }
             }
+        }
+    }
+
+    fun loadMore() {
+        viewModelScope.launch {
+            repository.loadNextPage()
+        }
+    }
+
+    fun retry() {
+        viewModelScope.launch {
+            repository.retry()
         }
     }
 
@@ -605,6 +629,7 @@ private fun reservationTone(reservation: ReservationDto): Triple<String, Color, 
 
     return when (reservation.status_label) {
         "Aktyvi" -> Triple(label, Color(0xFFF1EEFF), Color(0xFF6C4BFF))
+        "Paruošta atsiimti" -> Triple(label, Color(0xFFEFF6FF), Color(0xFF2563EB))
         "Įvykdyta" -> Triple(label, Color(0xFFE8F7F1), Color(0xFF1A936F))
         "Atšaukta" -> Triple(label, Color(0xFFFFECEC), Color(0xFFE45757))
         "Pasibaigusi" -> Triple(label, Color(0xFFF3F4F6), Color(0xFF6B7280))

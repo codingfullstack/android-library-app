@@ -18,13 +18,22 @@ fun statusLabel(status: String?): String {
         "laisva" -> "Laisva"
         "išduota", "vėluoja" -> "Išduota"
         "prarasta" -> "Prarasta"
-        "sugadinta" -> "Sugadinta"
         "tvarkoma" -> "Tvarkoma"
         "nurašyta" -> "Nurašytas fondas"
         "grąžinta" -> "Grąžinta"
         "atšaukta" -> "Atšaukta"
         "įvykdyta" -> "Įvykdyta"
+        null -> "-"
+        else -> normalized
+    }
+}
+
+fun conditionLabel(condition: String?): String {
+    return when (val normalized = normalizeStatus(condition)) {
+        "nauja" -> "Nauja"
+        "gera" -> "Gera"
         "padėvėta" -> "Padėvėta"
+        "sugadinta" -> "Sugadinta"
         null -> "-"
         else -> normalized
     }

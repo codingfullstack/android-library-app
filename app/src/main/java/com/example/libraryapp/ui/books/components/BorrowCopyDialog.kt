@@ -64,10 +64,6 @@ fun BorrowCopyDialog(
     noDueDate: Boolean,
     onNoDueDateChange: (Boolean) -> Unit,
     preferredReservation: ReservationDto?,
-    overrideReservation: Boolean,
-    onOverrideReservationChange: (Boolean) -> Unit,
-    overrideReason: String,
-    onOverrideReasonChange: (String) -> Unit,
     isSearchingMembers: Boolean,
     members: List<MemberDto>,
     onPatvirtinti: () -> Unit,
@@ -110,13 +106,8 @@ fun BorrowCopyDialog(
         else -> null
     }
 
-    val isOverrideCase = preferredReservation?.user_id != null &&
-            selectedMember != null &&
-            selectedMember.id != preferredReservation.user_id
-
     val canPatvirtinti = selectedMember != null &&
-            (noDueDate || dueDateInput.isBlank() || dueDateError == null) &&
-            (!isOverrideCase || (overrideReservation && overrideReason.isNotBlank()))
+            (noDueDate || dueDateInput.isBlank() || dueDateError == null)
 
     val visibleMembers = remember(members, selectedMember) {
         buildList {
@@ -251,40 +242,6 @@ fun BorrowCopyDialog(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp)
                             )
-                        }
-
-                        if (isOverrideCase) {
-                            Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text(
-                                        "Ši knyga turi aktyvią rezervaciją kitam nariui",
-                                        style = MaterialTheme.typography.titleSmall
-                                    )
-                                    Text(
-                                        "Jei tęsite išdavimą, tai bus rezervacijos override veiksmas ir bus įrašytas į auditą."
-                                    )
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Checkbox(
-                                            checked = overrideReservation,
-                                            onCheckedChange = onOverrideReservationChange
-                                        )
-                                        Text("Ignoruoti rezervacija")
-                                    }
-                                    OutlinedTextField(
-                                        value = overrideReason,
-                                        onValueChange = onOverrideReasonChange,
-                                        label = { Text("Komentaras") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        minLines = 2
-                                    )
-                                }
-                            }
                         }
 
                         if (isSearchingMembers) {
@@ -447,7 +404,5 @@ private fun memberInitials(name: String): String {
         .joinToString("") { part -> part.take(1).uppercase() }
         .ifBlank { "N" }
 }
-
-
 
 

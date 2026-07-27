@@ -77,10 +77,11 @@ class MainActivity : ComponentActivity() {
                     composable("login") {
                         LoginScreen(
                             navController = navController,
-                            onLoginSuccess = {
-                                sessionViewModel.prepareForLoginSuccess()
+                            onLoginSuccess = { user ->
+                                sessionViewModel.prepareForLoginSuccess(user)
                                 navController.navigate("home") {
                                     popUpTo("login") { inclusive = true }
+                                    launchSingleTop = true
                                 }
                             }
                         )
@@ -91,7 +92,7 @@ class MainActivity : ComponentActivity() {
                         val user = sessionState.user
 
                         LaunchedEffect(Unit) {
-                            sessionViewModel.refresh()
+                            sessionViewModel.loadIfNeeded()
                         }
 
                         if (sessionState.isLoading) {

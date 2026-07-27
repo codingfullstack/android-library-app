@@ -15,11 +15,21 @@ class AuthInterceptor(
             .newBuilder()
             .addHeader("Accept", "application/json")
 
-        if (!token.isNullOrBlank()) {
+        val requestHadBearerToken = !token.isNullOrBlank()
+
+        if (requestHadBearerToken) {
             requestBuilder.addHeader("Authorization", "Bearer $token")
         }
 
-        return chain.proceed(requestBuilder.build())
+        val request = requestBuilder.build()
+        val response = chain.proceed(request)
+
+        if (shouldClearStoredSessionToken(requestHadBearerToken, response.code, request.url.encodedPath)) {
+            tokenManager.clearToken()
+            SessionExpiredSignal.publishOnce()
+        }
+
+        return response
     }
 }
 
