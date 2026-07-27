@@ -285,7 +285,7 @@ fun BookDetailsScreen(
                 }
                 val hasAvailableCopies = scopedCopies.any { it.status == "laisva" }
                 val hasCopiesInReservationScope = scopedCopies.isNotEmpty()
-                val canReserveForSelf = isMember && !memberHasPendingReservation && hasCopiesInReservationScope && !hasAvailableCopies
+                val canReserveForSelf = isMember && book.can_reserve == true && !memberHasPendingReservation && hasCopiesInReservationScope && !hasAvailableCopies
 
                 LazyColumn(
                     modifier = Modifier
