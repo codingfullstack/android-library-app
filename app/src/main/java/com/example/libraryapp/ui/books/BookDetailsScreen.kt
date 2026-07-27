@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Language
@@ -77,6 +78,7 @@ import com.example.libraryapp.ui.common.formatApiDateTime
 import com.example.libraryapp.ui.common.isApiDateTimeOverdue
 import com.example.libraryapp.ui.common.normalizeStatus
 import com.example.libraryapp.ui.common.statusLabel
+import com.example.libraryapp.ui.member.CancelReservationDialog
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -106,6 +108,7 @@ fun BookDetailsScreen(
     var reservationScope by remember { mutableStateOf("library") }
     var reservationBranchId by remember { mutableStateOf<Int?>(null) }
     var reservationNotes by remember { mutableStateOf("") }
+    var reservationToCancel by remember { mutableStateOf<ReservationDto?>(null) }
     val dateFormatter = remember { DateTimeFormatter.ofPattern("yyyy-MM-dd") }
     val selectedCopy = book?.bookCopies.orEmpty().firstOrNull { it.id == selectedCopyId }
 
@@ -218,6 +221,21 @@ fun BookDetailsScreen(
             reservationBranchId = null
             reservationNotes = ""
             viewModel.clearMembers()
+        }
+    )
+
+    CancelReservationDialog(
+        reservation = reservationToCancel,
+        isLoading = state.cancelReservationId == reservationToCancel?.id,
+        onConfirm = {
+            val reservationId = reservationToCancel?.id ?: return@CancelReservationDialog
+            viewModel.cancelReservation(bookId, reservationId)
+            reservationToCancel = null
+        },
+        onDismiss = {
+            if (state.cancelReservationId == null) {
+                reservationToCancel = null
+            }
         }
     )
 
@@ -339,7 +357,9 @@ fun BookDetailsScreen(
                     item {
                         if (isMember) {
                             MemberReservationInfoCard(
-                                memberReservations = memberPendingReservations
+                                memberReservations = memberPendingReservations,
+                                cancelReservationId = state.cancelReservationId,
+                                onCancelReservation = { reservationToCancel = it }
                             )
                         } else {
                             ReservationSummaryCard(
@@ -704,7 +724,9 @@ private fun MemberBookActionsCard(
 
 @Composable
 private fun MemberReservationInfoCard(
-    memberReservations: List<ReservationDto>
+    memberReservations: List<ReservationDto>,
+    cancelReservationId: Int?,
+    onCancelReservation: (ReservationDto) -> Unit
 ) {
     Card(
         shape = RoundedCornerShape(22.dp),
@@ -761,6 +783,31 @@ private fun MemberReservationInfoCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
+                if (reservation.can_cancel == true) {
+                    val isCancelLoading = cancelReservationId == reservation.id
+                    OutlinedButton(
+                        onClick = { onCancelReservation(reservation) },
+                        enabled = !isCancelLoading,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (isCancelLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Text(
+                            text = if (isCancelLoading) "Atsaukiama..." else "Atsaukti rezervacija",
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
                 }
             }
         }

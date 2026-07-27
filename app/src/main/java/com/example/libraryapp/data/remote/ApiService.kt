@@ -18,6 +18,7 @@ import com.example.libraryapp.data.remote.dto.UserDto
 import com.example.libraryapp.data.remote.dto.ActiveLoanListItemDto
 import com.example.libraryapp.data.remote.dto.BookCopyByQrResponseDto
 import com.example.libraryapp.data.remote.dto.BookCopyDto
+import com.example.libraryapp.data.remote.dto.CancelReservationResponse
 import com.example.libraryapp.data.remote.dto.CreateReservationRequest
 import com.example.libraryapp.data.remote.dto.CreateReservationResponse
 import com.example.libraryapp.data.remote.dto.DashboardSummaryResponseDto
@@ -110,6 +111,11 @@ interface ApiService {
         @Query("per_page") perPage: Int = 100,
         @Query("page") page: Int? = null
     ): ReservationsResponseDto
+
+    @PATCH("auth/reservations/{reservation}/cancel")
+    suspend fun cancelReservation(
+        @Path("reservation") reservationId: Int
+    ): CancelReservationResponse
 
     @GET("auth/loans/active")
     suspend fun getActiveLoans(
