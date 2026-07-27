@@ -54,20 +54,27 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.libraryapp.R
 import com.example.libraryapp.data.remote.dto.ActiveLoanListItemDto
 import com.example.libraryapp.ui.common.InfoCard
 import com.example.libraryapp.ui.common.LibraryAppScaffold
 import com.example.libraryapp.ui.common.RefreshableContent
+import com.example.libraryapp.ui.common.LoanDisplayStatus
+import com.example.libraryapp.ui.common.StatusBadge
+import com.example.libraryapp.ui.common.displayStatus
 import com.example.libraryapp.ui.common.formatApiDateTime
+import com.example.libraryapp.ui.common.foregroundColor
 import com.example.libraryapp.ui.common.isApiDateTimeOverdue
 import com.example.libraryapp.ui.common.normalizeStatus
 import com.example.libraryapp.ui.common.paginationBottomItem
+import com.example.libraryapp.ui.common.uiStyle
 
 private enum class LoanFilter {
     ALL,
@@ -119,13 +126,13 @@ fun ActiveLoansScreen(
     }
 
     fun matchesFilter(loan: ActiveLoanListItemDto, filter: LoanFilter): Boolean {
-        val overdue = isLoanOverdue(loan)
+        val displayStatus = loan.displayStatus()
 
         return when (filter) {
             LoanFilter.ALL -> true
-            LoanFilter.ACTIVE -> loan.returned_at == null && !overdue
-            LoanFilter.OVERDUE -> overdue
-            LoanFilter.RETURNED -> loan.returned_at != null || normalizeStatus(loan.status) == "grąžinta"
+            LoanFilter.ACTIVE -> displayStatus == LoanDisplayStatus.ACTIVE || displayStatus == LoanDisplayStatus.DUE_SOON
+            LoanFilter.OVERDUE -> displayStatus == LoanDisplayStatus.OVERDUE
+            LoanFilter.RETURNED -> displayStatus == LoanDisplayStatus.RETURNED
         }
     }
 
@@ -300,9 +307,9 @@ private fun LoanFilterRow(
                     Text(
                         when (filter) {
                             LoanFilter.ALL -> "Visos"
-                            LoanFilter.ACTIVE -> "Aktyvios"
-                            LoanFilter.OVERDUE -> "Vėluoja"
-                            LoanFilter.RETURNED -> "Grąžintos"
+                            LoanFilter.ACTIVE -> stringResource(R.string.loan_status_active)
+                            LoanFilter.OVERDUE -> stringResource(R.string.loan_status_overdue)
+                            LoanFilter.RETURNED -> stringResource(R.string.loan_status_returned)
                         },
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                     )
@@ -314,9 +321,9 @@ private fun LoanFilterRow(
                                 .size(8.dp)
                                 .background(
                                     color = when (filter) {
-                                        LoanFilter.OVERDUE -> Color(0xFFE45757)
-                                        LoanFilter.RETURNED -> Color(0xFF4F7FFF)
-                                        else -> Color(0xFF17875B)
+                                        LoanFilter.OVERDUE -> LoanDisplayStatus.OVERDUE.uiStyle().colorToken.foregroundColor()
+                                        LoanFilter.RETURNED -> LoanDisplayStatus.RETURNED.uiStyle().colorToken.foregroundColor()
+                                        else -> LoanDisplayStatus.ACTIVE.uiStyle().colorToken.foregroundColor()
                                     },
                                     shape = CircleShape
                                 )
@@ -396,12 +403,9 @@ private fun ActiveLoanCard(
     val bookTitle = loan.bookCopy?.book?.title ?: "Be pavadinimo"
     val readerName = loan.user?.name ?: "-"
     val dueText = if (loan.due_at.isNullOrBlank()) "Be termino" else formatApiDateTime(loan.due_at)
-    val returned = loan.returned_at != null || normalizeStatus(loan.status) == "grąžinta"
-    val status = when {
-        returned -> StatusTone("Grąžinta", Color(0xFFEAF2FF), Color(0xFF4F7FFF))
-        isOverdue -> StatusTone("Vėluoja", Color(0xFFFFECEC), Color(0xFFE45757))
-        else -> StatusTone("Aktyvi", Color(0xFFEAF7F2), Color(0xFF17875B))
-    }
+    val displayStatus = loan.displayStatus()
+    val returned = displayStatus == LoanDisplayStatus.RETURNED
+    val statusStyle = displayStatus.uiStyle()
 
     Card(
         modifier = Modifier
@@ -458,11 +462,7 @@ private fun ActiveLoanCard(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        LoanStatusBadge(
-                            text = status.label,
-                            background = status.background,
-                            foreground = status.foreground
-                        )
+                        StatusBadge(style = statusStyle, fontWeight = FontWeight.Bold)
                         IconButton(
                             onClick = onOpenBook,
                             modifier = Modifier.size(30.dp)
@@ -488,7 +488,7 @@ private fun ActiveLoanCard(
                     icon = Icons.Filled.CalendarMonth,
                     label = "Grąžinti iki",
                     value = dueText,
-                    valueColor = if (isOverdue) Color(0xFFE45757) else MaterialTheme.colorScheme.onSurface,
+                    valueColor = if (isOverdue) LoanDisplayStatus.OVERDUE.uiStyle().colorToken.foregroundColor() else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -601,32 +601,6 @@ private fun LoanCoverPlaceholder(title: String) {
         }
     }
 }
-
-@Composable
-private fun LoanStatusBadge(
-    text: String,
-    background: Color,
-    foreground: Color
-) {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = background
-    ) {
-        Text(
-            text = text,
-            color = foreground,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-        )
-    }
-}
-
-private data class StatusTone(
-    val label: String,
-    val background: Color,
-    val foreground: Color
-)
 
 private fun LoanFilter.toApiStatus(): String? {
     return when (this) {

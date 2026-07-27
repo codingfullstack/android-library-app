@@ -62,8 +62,12 @@ import com.example.libraryapp.data.remote.dto.ActiveLoanListItemDto
 import com.example.libraryapp.data.remote.dto.UserDto
 import com.example.libraryapp.ui.common.LibraryAppScaffold
 import com.example.libraryapp.ui.common.RefreshableContent
+import com.example.libraryapp.ui.common.backgroundColor
+import com.example.libraryapp.ui.common.displayStatus
 import com.example.libraryapp.ui.common.SessionViewModel
 import com.example.libraryapp.ui.common.formatApiDateTime
+import com.example.libraryapp.ui.common.foregroundColor
+import com.example.libraryapp.ui.common.uiStyle
 
 @Composable
 fun HomeScreen(
@@ -961,20 +965,14 @@ private fun BottomPromptCard(
     }
 }
 
+@Composable
 private fun statusDotAtgalground(loan: ActiveLoanListItemDto): Color {
-    return if (loan.is_overdue == true) {
-        Color(0xFFFFECEC)
-    } else {
-        Color(0xFFEAF7F2)
-    }
+    return loan.displayStatus().uiStyle().colorToken.backgroundColor()
 }
 
+@Composable
 private fun statusDotColor(loan: ActiveLoanListItemDto): Color {
-    return if (loan.is_overdue == true) {
-        Color(0xFFE45757)
-    } else {
-        Color(0xFF17875B)
-    }
+    return loan.displayStatus().uiStyle().colorToken.foregroundColor()
 }
 
 

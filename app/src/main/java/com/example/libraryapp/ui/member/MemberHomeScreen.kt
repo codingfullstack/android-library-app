@@ -54,9 +54,13 @@ import com.example.libraryapp.data.remote.dto.ActiveLoanListItemDto
 import com.example.libraryapp.data.remote.dto.MemberDashboardDto
 import com.example.libraryapp.data.remote.dto.ReservationDto
 import com.example.libraryapp.ui.common.LibraryAppScaffold
+import com.example.libraryapp.ui.common.LoanDisplayStatus
 import com.example.libraryapp.ui.common.RefreshableContent
+import com.example.libraryapp.ui.common.displayStatus
 import com.example.libraryapp.ui.common.formatApiDateTime
-import com.example.libraryapp.ui.common.isApiDateTimeOverdue
+import com.example.libraryapp.ui.common.foregroundColor
+import com.example.libraryapp.ui.common.backgroundColor
+import com.example.libraryapp.ui.common.uiStyle
 
 @Composable
 fun MemberHomeScreen(
@@ -636,7 +640,8 @@ private fun MemberLoanPreviewCard(
     loan: ActiveLoanListItemDto,
     onClick: () -> Unit
 ) {
-    val overdue = isApiDateTimeOverdue(loan.due_at, loan.returned_at, loan.status)
+    val statusStyle = loan.displayStatus().uiStyle()
+    val overdue = loan.displayStatus() == LoanDisplayStatus.OVERDUE
 
     Card(
         modifier = Modifier
@@ -655,7 +660,7 @@ private fun MemberLoanPreviewCard(
         ) {
             Surface(
                 shape = CircleShape,
-                color = if (overdue) Color(0xFFFFECEC) else Color(0xFFEAF7F2),
+                color = statusStyle.colorToken.backgroundColor(),
                 modifier = Modifier.size(44.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -663,7 +668,7 @@ private fun MemberLoanPreviewCard(
                         text = loan.bookCopy?.book?.title?.take(1)?.uppercase() ?: "?",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = if (overdue) Color(0xFFE45757) else Color(0xFF17875B)
+                        color = statusStyle.colorToken.foregroundColor()
                     )
                 }
             }
@@ -706,6 +711,8 @@ private fun MemberReservationPreviewCard(
     reservation: ReservationDto,
     onClick: () -> Unit
 ) {
+    val statusStyle = reservation.displayStatus().uiStyle()
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -723,14 +730,14 @@ private fun MemberReservationPreviewCard(
         ) {
             Surface(
                 shape = CircleShape,
-                color = Color(0xFFF1EEFF),
+                color = statusStyle.colorToken.backgroundColor(),
                 modifier = Modifier.size(44.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Filled.BookmarkBorder,
                         contentDescription = null,
-                        tint = Color(0xFF6C4BFF),
+                        tint = statusStyle.colorToken.foregroundColor(),
                         modifier = Modifier.size(20.dp)
                     )
                 }

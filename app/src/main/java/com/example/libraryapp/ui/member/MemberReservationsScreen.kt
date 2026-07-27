@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,6 +60,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.libraryapp.data.pagination.PaginationState
+import com.example.libraryapp.R
 import com.example.libraryapp.data.remote.ApiClient
 import com.example.libraryapp.data.remote.dto.ReservationDto
 import com.example.libraryapp.data.remote.dto.ReservationSummaryDto
@@ -69,8 +71,12 @@ import com.example.libraryapp.data.repository.ReservationsRepository
 import com.example.libraryapp.data.repository.ReservationsSaugykla
 import com.example.libraryapp.ui.common.LibraryAppScaffold
 import com.example.libraryapp.ui.common.RefreshableContent
+import com.example.libraryapp.ui.common.StatusBadge
+import com.example.libraryapp.ui.common.displayStatus
 import com.example.libraryapp.ui.common.formatApiDateTime
+import com.example.libraryapp.ui.common.foregroundColor
 import com.example.libraryapp.ui.common.paginationBottomItem
+import com.example.libraryapp.ui.common.uiStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -559,7 +565,7 @@ fun MemberReservationListCard(
     onCancelClick: () -> Unit = {},
     onOpenBook: () -> Unit
 ) {
-    val tone = reservationTone(reservation)
+    val statusStyle = reservation.displayStatus().uiStyle()
 
     Card(
         shape = RoundedCornerShape(20.dp),
@@ -607,16 +613,12 @@ fun MemberReservationListCard(
                         )
                     }
 
-                    ReservationStatusPill(
-                        label = tone.first,
-                        background = tone.second,
-                        foreground = tone.third
-                    )
+                    StatusBadge(style = statusStyle)
                 }
 
                 if (reservation.is_ready == true) {
                     Text(
-                        text = "Būsena: Paruošta atsiimti",
+                        text = "Būsena: ${stringResource(R.string.reservation_status_ready)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -639,7 +641,7 @@ fun MemberReservationListCard(
                     Text(
                         text = "Atsiimti iki: ${formatApiDateTime(it)}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (reservation.is_current == true) tone.third else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -655,7 +657,7 @@ fun MemberReservationListCard(
                     Text(
                         text = "Atsiimti: $it",
                         style = MaterialTheme.typography.bodySmall,
-                        color = tone.third,
+                        color = statusStyle.colorToken.foregroundColor(),
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -776,36 +778,6 @@ private fun ReservationCoverPlaceholder(
                     .background(Color(0xFF6C4BFF), RoundedCornerShape(50))
             )
         }
-    }
-}
-
-@Composable
-private fun ReservationStatusPill(
-    label: String,
-    background: Color,
-    foreground: Color
-) {
-    Surface(shape = RoundedCornerShape(999.dp), color = background) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = foreground,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-        )
-    }
-}
-
-private fun reservationTone(reservation: ReservationDto): Triple<String, Color, Color> {
-    val label = reservation.status_label ?: reservation.status ?: "-"
-
-    return when (reservation.status_label) {
-        "Aktyvi" -> Triple(label, Color(0xFFF1EEFF), Color(0xFF6C4BFF))
-        "Paruošta atsiimti" -> Triple(label, Color(0xFFEFF6FF), Color(0xFF2563EB))
-        "Įvykdyta" -> Triple(label, Color(0xFFE8F7F1), Color(0xFF1A936F))
-        "Atšaukta" -> Triple(label, Color(0xFFFFECEC), Color(0xFFE45757))
-        "Pasibaigusi" -> Triple(label, Color(0xFFF3F4F6), Color(0xFF6B7280))
-        else -> Triple(label, Color(0xFFF3F4F6), Color(0xFF6B7280))
     }
 }
 

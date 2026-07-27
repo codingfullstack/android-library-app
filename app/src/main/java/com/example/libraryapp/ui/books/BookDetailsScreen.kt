@@ -58,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,13 +72,18 @@ import com.example.libraryapp.data.remote.dto.MemberDto
 import com.example.libraryapp.data.remote.dto.ReservationDto
 import com.example.libraryapp.ui.books.components.BorrowCopyDialog
 import com.example.libraryapp.ui.books.components.ReserveBookDialog
+import com.example.libraryapp.ui.common.StatusBadge as CommonStatusBadge
+import com.example.libraryapp.ui.common.backgroundColor
+import com.example.libraryapp.ui.common.displayStatus
 import com.example.libraryapp.ui.common.LibraryAppScaffold
 import com.example.libraryapp.ui.common.RefreshableContent
 import com.example.libraryapp.ui.common.conditionLabel
 import com.example.libraryapp.ui.common.formatApiDateTime
+import com.example.libraryapp.ui.common.foregroundColor
 import com.example.libraryapp.ui.common.isApiDateTimeOverdue
 import com.example.libraryapp.ui.common.normalizeStatus
 import com.example.libraryapp.ui.common.statusLabel
+import com.example.libraryapp.ui.common.uiStyle
 import com.example.libraryapp.ui.member.CancelReservationDialog
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -747,11 +753,7 @@ private fun MemberReservationInfoCard(
                 style = MaterialTheme.typography.bodyMedium
             )
             memberReservations.firstOrNull()?.let { reservation ->
-                StatusBadge(
-                    text = if (reservation.is_ready == true) "Paruošta atsiimti" else "Jūs jau esate eilėje",
-                    background = Color(0xFFF1EEFF),
-                    foreground = Color(0xFF6C4BFF)
-                )
+                CommonStatusBadge(style = reservation.displayStatus().uiStyle())
                 if (reservation.is_ready != true) {
                     Text(
                         text = "Jūsų vieta: ${reservation.queuePosition ?: "-"}${reservation.queueSize?.let { " iš $it" } ?: ""}",
@@ -989,11 +991,7 @@ private fun ReservationSummaryCard(
                                     }
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(
-                                        text = if (reservation.is_ready == true) "Paruošta atsiimti" else "Pirma rezervacija eilėje",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
+                                    CommonStatusBadge(style = reservation.displayStatus().uiStyle())
                                     Text(
                                         text = "Rezervuota nuo: ${formatApiDateTime(reservation.reserved_at)}",
                                         style = MaterialTheme.typography.bodySmall,
@@ -1167,6 +1165,7 @@ private fun BookCopyCard(
 ) {
     var expanded by rememberSaveable(copy.id) { mutableStateOf(false) }
     val status = normalizeStatus(copy.status)
+    val statusStyle = copy.displayStatus().uiStyle()
     val canBorrow = copy.canBorrow == true
     val canReturn = copy.canReturn == true
     val activeLoan = copy.activeLoan
@@ -1175,13 +1174,6 @@ private fun BookCopyCard(
         copy.location?.room,
         copy.location?.shelf
     ).joinToString(" / ").ifBlank { "-" }
-    val statusTone = when (status) {
-        "laisva" -> Triple(copy.statusLabel ?: "Galima", Color(0xFFEAF7F2), Color(0xFF17875B))
-        "išduota", "vėluoja" -> Triple(copy.statusLabel ?: "Išduota", Color(0xFFFFF5E3), Color(0xFFEF9B0F))
-        "prarasta", "tvarkoma", "nurašyta" -> Triple(copy.statusLabel ?: statusLabel(status), Color(0xFFFFECEC), Color(0xFFE45757))
-        else -> Triple(copy.statusLabel ?: status ?: "-", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-
     Card(
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFFFCFCFD)),
@@ -1198,17 +1190,13 @@ private fun BookCopyCard(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = when (status) {
-                        "laisva" -> Color(0xFFEAF7F2)
-                        "išduota", "vėluoja" -> Color(0xFFFFF5E3)
-                        else -> Color(0xFFF1EEFF)
-                    },
+                    color = statusStyle.colorToken.backgroundColor(),
                     modifier = Modifier.size(34.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = copy.id.toString(),
-                            color = statusTone.third,
+                            color = statusStyle.colorToken.foregroundColor(),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -1301,9 +1289,9 @@ private fun BookCopyCard(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     StatusBadge(
-                        text = statusTone.first,
-                        background = statusTone.second,
-                        foreground = statusTone.third
+                        text = stringResource(statusStyle.labelRes),
+                        background = statusStyle.colorToken.backgroundColor(),
+                        foreground = statusStyle.colorToken.foregroundColor()
                     )
                     IconButton(
                         onClick = { expanded = !expanded },

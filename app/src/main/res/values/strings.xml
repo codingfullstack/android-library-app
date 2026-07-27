@@ -1,3 +1,21 @@
 <resources>
     <string name="app_name">LibraryApp</string>
+    <string name="status_unknown">-</string>
+    <string name="reservation_status_active">Aktyvi</string>
+    <string name="reservation_status_ready">Paruošta atsiimti</string>
+    <string name="reservation_status_fulfilled">Įvykdyta</string>
+    <string name="reservation_status_cancelled">Atšaukta</string>
+    <string name="reservation_status_expired">Pasibaigusi</string>
+    <string name="reservation_status_queued">Jūs jau esate eilėje</string>
+    <string name="reservation_status_first_in_queue">Pirma rezervacija eilėje</string>
+    <string name="reservation_status_ready_short">Paruošta</string>
+    <string name="loan_status_active">Aktyvi</string>
+    <string name="loan_status_overdue">Vėluoja</string>
+    <string name="loan_status_due_soon">Greitai grąžinti</string>
+    <string name="loan_status_returned">Grąžinta</string>
+    <string name="book_copy_status_available">Laisva</string>
+    <string name="book_copy_status_issued">Išduota</string>
+    <string name="book_copy_status_lost">Prarasta</string>
+    <string name="book_copy_status_maintenance">Tvarkoma</string>
+    <string name="book_copy_status_withdrawn">Nurašytas fondas</string>
 </resources>
