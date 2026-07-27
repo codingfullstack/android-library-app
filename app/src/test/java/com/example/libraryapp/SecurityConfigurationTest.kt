@@ -58,7 +58,7 @@ class SecurityConfigurationTest {
     fun `auth interceptor clears stale token on unauthorized response`() {
         val interceptor = projectFile("app/src/main/java/com/example/libraryapp/data/remote/AuthInterceptor.kt").readText()
 
-        assertTrue(interceptor.contains("isSessionExpiredStatus(response.code)"))
+        assertTrue(interceptor.contains("shouldClearStoredSessionToken(requestHadBearerToken, response.code, request.url.encodedPath)"))
         assertTrue(interceptor.contains("tokenManager.clearToken()"))
     }
 

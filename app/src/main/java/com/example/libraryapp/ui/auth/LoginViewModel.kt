@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.libraryapp.data.local.TokenManager
 import com.example.libraryapp.data.remote.ApiClient
+import com.example.libraryapp.data.remote.SessionExpiredSignal
 import com.example.libraryapp.data.remote.readApiErrorMessage
 import com.example.libraryapp.data.repository.AuthSaugykla
 import com.example.libraryapp.notifications.FcmTokenRegistrar
@@ -33,6 +34,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val response = repository.login(email, password)
 
+                SessionExpiredSignal.reset()
                 tokenManager.saveToken(response.token)
                 FcmTokenRegistrar.syncCurrentToken(getApplication())
 
