@@ -18,7 +18,6 @@ fun statusLabel(status: String?): String {
         "laisva" -> "Laisva"
         "išduota", "vėluoja" -> "Išduota"
         "prarasta" -> "Prarasta"
-        "sugadinta" -> "Sugadinta"
         "tvarkoma" -> "Tvarkoma"
         "nurašyta" -> "Nurašytas fondas"
         "grąžinta" -> "Grąžinta"

@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 import retrofit2.HttpException
 
 data class BookByQrUiState(
-    val isLoading: Boolean = false,
+    val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val data: BookCopyDto? = null,
     val error: String? = null,
@@ -36,7 +36,11 @@ class BookByQrViewModel(
 
     fun loadByQr(qrCode: String, isRefresh: Boolean = false) {
         if (qrCode.isBlank()) {
-            _state.value = _state.value.copy(error = "Tuščias QR kodas")
+            _state.value = _state.value.copy(
+                isLoading = false,
+                isRefreshing = false,
+                error = "Tuščias QR kodas"
+            )
             return
         }
 
@@ -44,7 +48,7 @@ class BookByQrViewModel(
 
         viewModelScope.launch {
             _state.value = _state.value.copy(
-                isLoading = !isRefresh,
+                isLoading = !isRefresh && _state.value.data == null,
                 isRefreshing = isRefresh,
                 error = null
             )
@@ -69,7 +73,7 @@ class BookByQrViewModel(
     }
 
     fun refresh() {
-        if (_state.value.isRefreshing) return
+        if (_state.value.isRefreshing || _state.value.isLoading) return
         lastQrCode?.let { loadByQr(it, isRefresh = true) }
     }
 
@@ -109,24 +113,6 @@ class BookByQrViewModel(
         dueAt: String?,
         noDueDate: Boolean
     ) {
-        borrowCopyByQr(
-            copyId = copyId,
-            readerUserId = readerUserId,
-            dueAt = dueAt,
-            noDueDate = noDueDate,
-            overrideReservation = false,
-            overrideReason = null
-        )
-    }
-
-    fun borrowCopyByQr(
-        copyId: Int,
-        readerUserId: Int,
-        dueAt: String?,
-        noDueDate: Boolean,
-        overrideReservation: Boolean,
-        overrideReason: String?
-    ) {
         viewModelScope.launch {
             _state.value = _state.value.copy(isActionLoading = true)
 
@@ -136,9 +122,7 @@ class BookByQrViewModel(
                     request = BorrowRequest(
                         user_id = readerUserId,
                         due_at = dueAt,
-                        no_due_date = noDueDate,
-                        override_reservation = overrideReservation,
-                        override_reason = overrideReason
+                        no_due_date = noDueDate
                     )
                 )
 
@@ -233,8 +217,5 @@ private fun Throwable.readBookQrErrorMessage(): String {
 
     return readApiErrorMessage("Nepavyko nuskaityti QR kodo.")
 }
-
-
-
 
 

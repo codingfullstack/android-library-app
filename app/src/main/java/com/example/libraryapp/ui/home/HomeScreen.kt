@@ -40,7 +40,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -48,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,10 +57,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.libraryapp.MainActivity
 import com.example.libraryapp.data.remote.dto.ActiveLoanListItemDto
 import com.example.libraryapp.data.remote.dto.UserDto
 import com.example.libraryapp.ui.common.LibraryAppScaffold
 import com.example.libraryapp.ui.common.RefreshableContent
+import com.example.libraryapp.ui.common.SessionViewModel
 import com.example.libraryapp.ui.common.formatApiDateTime
 
 @Composable
@@ -70,12 +72,15 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val unreadCount by viewModel.unreadCount.collectAsStateWithLifecycle()
+    val activity = LocalContext.current as MainActivity
+    val sessionViewModel: SessionViewModel = viewModel(viewModelStoreOwner = activity)
+    val sessionState by sessionViewModel.state.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.refresh()
+                viewModel.loadDashboard()
             }
         }
 
@@ -86,21 +91,8 @@ fun HomeScreen(
         }
     }
 
-    LaunchedEffect(state.logoutSuccess) {
-        if (state.logoutSuccess) {
-            navController.navigate("login") {
-                popUpTo("home") { inclusive = true }
-            }
-        }
-    }
-
-    val user = state.user
-    val greetingRole = when (user?.role) {
-        "superadministratorius", "superadministratorius" -> "Superadministratorius"
-        "administratorius" -> "Admin"
-        "darbuotojas" -> "Darbuotojas"
-        else -> "komanda"
-    }
+    val user = sessionState.user
+    val greetingRole = user?.staffGreetingRole()
 
     val summary = state.dashboardSummary
     val bookCopiesCount = summary?.book_copies_count ?: 0
@@ -123,7 +115,7 @@ fun HomeScreen(
         navController = navController,
         selectedRoute = "home",
         title = "LibraryApp",
-        subtitle = user?.let { "Sveiki, ${it.name}!" } ?: "Bibliotekos darbuotojo erdve",
+        subtitle = user?.let { "Sveiki, ${it.name}!" } ?: "Kraunama paskyra...",
         actions = {
             NotificationAction(
                 count = notificationsCount,
@@ -134,7 +126,8 @@ fun HomeScreen(
         RefreshableContent(
             isRefreshing = state.isRefreshing,
             onRefresh = viewModel::refresh,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            indicatorTopPadding = padding.calculateTopPadding()
         ) {
             LazyColumn(
                 modifier = Modifier
@@ -268,10 +261,19 @@ private data class StatUiItem(
     val background: Color
 )
 
+internal fun UserDto.staffGreetingRole(): String? {
+    return when (role) {
+        "superadministratorius" -> "Superadministratorius"
+        "administratorius" -> "Admin"
+        "darbuotojas" -> "Darbuotojas"
+        else -> null
+    }
+}
+
 @Composable
 private fun HeroCard(
     libraryName: String,
-    greetingRole: String
+    greetingRole: String?
 ) {
     Card(
         shape = RoundedCornerShape(22.dp),
@@ -318,7 +320,7 @@ private fun HeroCard(
                     }
 
                     Text(
-                        text = "Sveiki sugrize, $greetingRole",
+                        text = greetingRole?.let { "Sveiki sugrize, $it" } ?: "Kraunama paskyra...",
                         color = Color.White,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold

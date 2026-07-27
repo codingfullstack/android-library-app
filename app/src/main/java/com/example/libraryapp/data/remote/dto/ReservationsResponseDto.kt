@@ -1,7 +1,9 @@
 package com.example.libraryapp.data.remote.dto
 
 data class ReservationsResponseDto(
-    val data: List<ReservationDto>,
+    val data: List<ReservationDto> = emptyList(),
+    val links: PaginatorLinksDto? = null,
+    val meta: PaginationMetaDto? = null,
     val summary: ReservationSummaryDto? = null
 )
 

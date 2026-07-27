@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,16 +50,20 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.libraryapp.data.pagination.PaginationState
 import com.example.libraryapp.data.remote.ApiClient
 import com.example.libraryapp.data.remote.dto.ActiveLoanListItemDto
 import com.example.libraryapp.data.remote.readApiErrorMessage
+import com.example.libraryapp.data.repository.LoanListFilters
 import com.example.libraryapp.data.repository.LoansSaugykla
 import com.example.libraryapp.ui.common.LibraryAppScaffold
 import com.example.libraryapp.ui.common.RefreshableContent
 import com.example.libraryapp.ui.common.formatApiDateTime
+import com.example.libraryapp.ui.common.paginationBottomItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private enum class LoanFilter {
@@ -85,6 +90,10 @@ fun MemberLoansScreen(
         }
     }
 
+    LaunchedEffect(selectedFilter) {
+        viewModel.updateFilters(viewFilter = selectedFilter.name, status = selectedFilter.toApiStatus())
+    }
+
     LibraryAppScaffold(
         navController = navController,
         selectedRoute = "my_loans",
@@ -94,7 +103,8 @@ fun MemberLoansScreen(
         RefreshableContent(
             isRefreshing = state.isRefreshing,
             onRefresh = viewModel::refresh,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            indicatorTopPadding = padding.calculateTopPadding()
         ) {
         when {
             state.isLoading -> LoadingState(padding, "Kraunamos jūsų išduotos knygos...")
@@ -123,13 +133,19 @@ fun MemberLoansScreen(
                     )
                 }
 
-                if (filteredLoans.isEmpty()) {
+                if (filteredLoans.isEmpty() && !state.pagination.isRefreshing) {
                     item { LoansEmptyCard("Pagal šį filtrą aktyvių knygų nerasta.") }
                 }
 
                 items(filteredLoans, key = { it.id ?: it.hashCode() }) { loan ->
                     MemberLoanListCard(loan = loan)
                 }
+
+                paginationBottomItem(
+                    pagination = state.pagination,
+                    onLoadMore = viewModel::loadMore,
+                    onRetry = viewModel::retry
+                )
             }
         }
         }
@@ -137,11 +153,18 @@ fun MemberLoansScreen(
 }
 
 data class MemberLoansState(
-    val isLoading: Boolean = false,
-    val isRefreshing: Boolean = false,
-    val loans: List<ActiveLoanListItemDto> = emptyList(),
+    val pagination: PaginationState<ActiveLoanListItemDto, LoanListFilters> = PaginationState(filters = LoanListFilters(), isLoading = true),
     val error: String? = null
-)
+) {
+    val loans: List<ActiveLoanListItemDto>
+        get() = pagination.items
+
+    val isLoading: Boolean
+        get() = pagination.isLoading
+
+    val isRefreshing: Boolean
+        get() = pagination.isRefreshing
+}
 
 class MemberLoansViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = LoansSaugykla(ApiClient.create(application))
@@ -149,28 +172,42 @@ class MemberLoansViewModel(application: Application) : AndroidViewModel(applicat
     val state: StateFlow<MemberLoansState> = _state.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            repository.pagedLoans.collect { pagination ->
+                _state.update { current -> current.copy(pagination = pagination, error = pagination.error) }
+            }
+        }
         loadLoans()
     }
 
     fun loadLoans(isRefresh: Boolean = false) {
         viewModelScope.launch {
-            _state.value = _state.value.copy(
-                isLoading = !isRefresh,
-                isRefreshing = isRefresh,
-                error = null
-            )
             try {
-                _state.value = MemberLoansState(
-                    isRefreshing = false,
-                    loans = repository.getActiveLoans()
-                )
+                if (isRefresh) repository.refresh() else repository.loadFirstPage()
             } catch (e: Exception) {
-                _state.value = _state.value.copy(
-                    isLoading = false,
-                    isRefreshing = false,
-                    error = e.readApiErrorMessage("Nepavyko gauti išduotų knygų.")
-                )
+                _state.update { it.copy(error = e.readApiErrorMessage("Nepavyko gauti isduotu knygu.")) }
             }
+        }
+    }
+
+    fun loadMore() {
+        viewModelScope.launch {
+            repository.loadNextPage()
+        }
+    }
+
+    fun retry() {
+        viewModelScope.launch {
+            repository.retry()
+        }
+    }
+
+    fun updateFilters(
+        viewFilter: String = _state.value.pagination.filters.viewFilter,
+        status: String? = _state.value.pagination.filters.status
+    ) {
+        viewModelScope.launch {
+            repository.updateFilters(_state.value.pagination.filters.copy(viewFilter = viewFilter, status = status))
         }
     }
 
@@ -539,6 +576,15 @@ private fun LoansEmptyCard(text: String) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+private fun LoanFilter.toApiStatus(): String? {
+    return when (this) {
+        LoanFilter.ALL -> null
+        LoanFilter.ACTIVE -> "aktyvi"
+        LoanFilter.OVERDUE -> "vėluoja"
+        LoanFilter.DUE_SOON -> null
     }
 }
 

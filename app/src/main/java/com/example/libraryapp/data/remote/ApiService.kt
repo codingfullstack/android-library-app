@@ -25,6 +25,7 @@ import com.example.libraryapp.data.remote.dto.DeviceTokenRequest
 import com.example.libraryapp.data.remote.dto.LifecycleRequest
 import com.example.libraryapp.data.remote.dto.LifecycleResponse
 import com.example.libraryapp.data.remote.dto.JoinLibraryResponse
+import com.example.libraryapp.data.remote.dto.PaginatedResponseDto
 import com.example.libraryapp.data.remote.dto.PublicLibrariesResponse
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -61,7 +62,14 @@ interface ApiService {
     ): MessageResponse
 
     @GET("auth/books")
-    suspend fun getBooks(): List<BookDto>
+    suspend fun getBooks(
+        @Query("search") search: String? = null,
+        @Query("availability") availability: String? = null,
+        @Query("sort") sort: String? = null,
+        @Query("direction") direction: String? = null,
+        @Query("per_page") perPage: Int = 100,
+        @Query("page") page: Int? = null
+    ): PaginatedResponseDto<BookDto>
 
     @GET("auth/books/{id}")
     suspend fun getBookDetails(
@@ -99,11 +107,17 @@ interface ApiService {
     suspend fun getReservations(
         @Query("search") search: String? = null,
         @Query("status") status: String? = null,
-        @Query("per_page") perPage: Int = 100
+        @Query("per_page") perPage: Int = 100,
+        @Query("page") page: Int? = null
     ): ReservationsResponseDto
 
     @GET("auth/loans/active")
-    suspend fun getActiveLoans(): List<ActiveLoanListItemDto>
+    suspend fun getActiveLoans(
+        @Query("search") search: String? = null,
+        @Query("status") status: String? = null,
+        @Query("per_page") perPage: Int = 100,
+        @Query("page") page: Int? = null
+    ): PaginatedResponseDto<ActiveLoanListItemDto>
 
     @GET("auth/member/dashboard")
     suspend fun getMemberDashboard(): MemberDashboardDto
@@ -117,7 +131,10 @@ interface ApiService {
     ): JoinLibraryResponse
 
     @GET("auth/notifications")
-    suspend fun getNotifications(): NotificationsResponseDto
+    suspend fun getNotifications(
+        @Query("per_page") perPage: Int = 100,
+        @Query("page") page: Int? = null
+    ): NotificationsResponseDto
 
     @GET("auth/notifications/unread-count")
     suspend fun getUnreadNotificationCount(): UnreadCountResponse

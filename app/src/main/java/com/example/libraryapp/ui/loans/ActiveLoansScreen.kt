@@ -67,6 +67,7 @@ import com.example.libraryapp.ui.common.RefreshableContent
 import com.example.libraryapp.ui.common.formatApiDateTime
 import com.example.libraryapp.ui.common.isApiDateTimeOverdue
 import com.example.libraryapp.ui.common.normalizeStatus
+import com.example.libraryapp.ui.common.paginationBottomItem
 
 private enum class LoanFilter {
     ALL,
@@ -99,6 +100,14 @@ fun ActiveLoansScreen(
             snackbarHostState.showSnackbar(it)
             viewModel.clearMessage()
         }
+    }
+
+    LaunchedEffect(selectedFilter, sortOption) {
+        viewModel.updateFilters(
+            viewFilter = selectedFilter.name,
+            status = selectedFilter.toApiStatus(),
+            sort = sortOption.name
+        )
     }
 
     fun isLoanOverdue(loan: ActiveLoanListItemDto): Boolean {
@@ -169,7 +178,8 @@ fun ActiveLoansScreen(
         RefreshableContent(
             isRefreshing = state.isRefreshing,
             onRefresh = viewModel::refresh,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            indicatorTopPadding = padding.calculateTopPadding()
         ) {
         when {
             state.isLoading -> {
@@ -234,7 +244,7 @@ fun ActiveLoansScreen(
                         )
                     }
 
-                    if (filteredLoans.isEmpty()) {
+                    if (filteredLoans.isEmpty() && !state.pagination.isRefreshing) {
                         item {
                             InfoCard("Rezultatų nėra") {
                                 Text("Pagal pasirinktą filtrą išduotų knygų nerasta.")
@@ -257,6 +267,12 @@ fun ActiveLoansScreen(
                             onReturn = { loan.book_copy_id?.let(viewModel::returnLoan) }
                         )
                     }
+
+                    paginationBottomItem(
+                        pagination = state.pagination,
+                        onLoadMore = viewModel::loadMore,
+                        onRetry = viewModel::retry
+                    )
                 }
             }
         }
@@ -611,3 +627,12 @@ private data class StatusTone(
     val background: Color,
     val foreground: Color
 )
+
+private fun LoanFilter.toApiStatus(): String? {
+    return when (this) {
+        LoanFilter.ALL -> null
+        LoanFilter.ACTIVE -> "aktyvi"
+        LoanFilter.OVERDUE -> "vėluoja"
+        LoanFilter.RETURNED -> "grąžinta"
+    }
+}

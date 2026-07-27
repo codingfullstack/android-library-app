@@ -25,11 +25,12 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.libraryapp.data.remote.dto.UserDto
 
 @Composable
 fun LoginScreen(
     navController: NavController,
-    onLoginSuccess: () -> Unit = {
+    onLoginSuccess: (UserDto) -> Unit = {
         navController.navigate("home") {
             popUpTo("login") { inclusive = true }
         }
@@ -42,8 +43,9 @@ fun LoginScreen(
     var password by remember { mutableStateOf("") }
 
     LaunchedEffect(state.isSuccess) {
-        if (state.isSuccess) {
-            onLoginSuccess()
+        val user = state.user
+        if (state.isSuccess && user != null) {
+            onLoginSuccess(user)
         }
     }
 

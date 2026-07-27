@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 data class BookDetailsState(
-    val isLoading: Boolean = false,
+    val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isActionLoading: Boolean = false,
     val isSearchingMembers: Boolean = false,
@@ -43,7 +43,7 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
 
         viewModelScope.launch {
             _state.value = _state.value.copy(
-                isLoading = !isRefresh,
+                isLoading = !isRefresh && _state.value.book == null,
                 isRefreshing = isRefresh,
                 error = null,
                 actionMessage = null
@@ -70,7 +70,7 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun refresh() {
-        if (_state.value.isRefreshing) return
+        if (_state.value.isRefreshing || _state.value.isLoading) return
         currentBookId?.let { loadBook(it, isRefresh = true) }
     }
 
@@ -106,9 +106,7 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
         copyId: Int,
         readerUserId: Int,
         dueAt: String? = null,
-        noDueDate: Boolean = false,
-        overrideReservation: Boolean = false,
-        overrideReason: String? = null
+        noDueDate: Boolean = false
     ) {
         viewModelScope.launch {
             _state.value = _state.value.copy(
@@ -122,9 +120,7 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
                     id = copyId,
                     userId = readerUserId,
                     dueAt = dueAt,
-                    noDueDate = noDueDate,
-                    overrideReservation = overrideReservation,
-                    overrideReason = overrideReason
+                    noDueDate = noDueDate
                 )
 
                 val updatedBook = booksSaugykla.getBookDetails(bookId)

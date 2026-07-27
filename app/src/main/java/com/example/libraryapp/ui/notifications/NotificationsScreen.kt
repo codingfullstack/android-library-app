@@ -51,6 +51,7 @@ import androidx.navigation.NavController
 import com.example.libraryapp.data.remote.dto.UserNotificationDto
 import com.example.libraryapp.ui.common.LibraryAppScaffold
 import com.example.libraryapp.ui.common.RefreshableContent
+import com.example.libraryapp.ui.common.paginationBottomItem
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
@@ -81,6 +82,13 @@ fun NotificationsScreen(
             snackbarHostState.showSnackbar(it)
             viewModel.clearMessage()
         }
+    }
+
+    LaunchedEffect(selectedFilter) {
+        viewModel.updateFilters(
+            category = selectedFilter.toCategoryKey(),
+            unreadOnly = selectedFilter == NotificationFilter.UNREAD
+        )
     }
 
     val filteredNotifications = state.notifications.filter { notification ->
@@ -144,11 +152,14 @@ fun NotificationsScreen(
                     onRetry = { viewModel.loadNotifications() }
                 )
                 else -> NotificationList(
+                    pagination = state.pagination,
                     selectedFilter = selectedFilter,
                     notifications = state.notifications,
                     filteredNotifications = filteredNotifications,
                     onFilterSelected = { selectedFilter = it },
-                    onNotificationClick = { viewModel.markRead(it) }
+                    onNotificationClick = { viewModel.markRead(it) },
+                    onLoadMore = viewModel::loadMore,
+                    onRetry = viewModel::retry
                 )
             }
         }
@@ -191,11 +202,14 @@ private fun ErrorState(
 
 @Composable
 private fun NotificationList(
+    pagination: com.example.libraryapp.data.pagination.PaginationState<UserNotificationDto, com.example.libraryapp.data.repository.NotificationListFilters>,
     selectedFilter: NotificationFilter,
     notifications: List<UserNotificationDto>,
     filteredNotifications: List<UserNotificationDto>,
     onFilterSelected: (NotificationFilter) -> Unit,
-    onNotificationClick: (UserNotificationDto) -> Unit
+    onNotificationClick: (UserNotificationDto) -> Unit,
+    onLoadMore: () -> Unit,
+    onRetry: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -210,7 +224,7 @@ private fun NotificationList(
             )
         }
 
-        if (filteredNotifications.isEmpty()) {
+        if (filteredNotifications.isEmpty() && !pagination.isRefreshing) {
             item {
                 EmptyNotificationsCard()
             }
@@ -222,6 +236,12 @@ private fun NotificationList(
                 onClick = { onNotificationClick(notification) }
             )
         }
+
+        paginationBottomItem(
+            pagination = pagination,
+            onLoadMore = onLoadMore,
+            onRetry = onRetry
+        )
     }
 }
 
@@ -479,5 +499,19 @@ private fun formatNotificationDate(value: String?): String {
         }
     } catch (_: Exception) {
         value
+    }
+}
+
+private fun NotificationFilter.toCategoryKey(): String? {
+    return when (this) {
+        NotificationFilter.ALL,
+        NotificationFilter.UNREAD -> null
+        NotificationFilter.INFO -> "info"
+        NotificationFilter.SUCCESS -> "success"
+        NotificationFilter.WARNING -> "warning"
+        NotificationFilter.ERROR -> "error"
+        NotificationFilter.BOOK -> "book"
+        NotificationFilter.RESERVATION -> "reservation"
+        NotificationFilter.LOAN -> "loan"
     }
 }

@@ -17,6 +17,7 @@ import com.example.libraryapp.ui.common.statusLabel
 fun LifecycleDialog(
     visible: Boolean,
     targetStatus: String?,
+    targetLabel: String? = null,
     reason: String,
     onReasonChange: (String) -> Unit,
     onPatvirtinti: () -> Unit,
@@ -29,7 +30,7 @@ fun LifecycleDialog(
         title = { Text("Keisti kopijos būseną") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Nauja būsena: ${statusLabel(targetStatus)}")
+                Text(targetLabel ?: "Nauja būsena: ${statusLabel(targetStatus)}")
                 OutlinedTextField(
                     value = reason,
                     onValueChange = onReasonChange,
