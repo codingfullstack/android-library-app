@@ -112,6 +112,8 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
         dueAt: String? = null,
         noDueDate: Boolean = false
     ) {
+        if (_state.value.isActionLoading) return
+
         viewModelScope.launch {
             _state.value = _state.value.copy(
                 isActionLoading = true,
@@ -145,6 +147,8 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun returnCopy(bookId: Int, copyId: Int) {
+        if (_state.value.isActionLoading) return
+
         viewModelScope.launch {
             _state.value = _state.value.copy(
                 isActionLoading = true,
@@ -177,6 +181,8 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
         branchId: Int? = null,
         notes: String? = null
     ) {
+        if (_state.value.isActionLoading) return
+
         viewModelScope.launch {
             _state.value = _state.value.copy(
                 isActionLoading = true,
@@ -215,6 +221,8 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
         targetStatus: String,
         reasonNotes: String
     ) {
+        if (_state.value.isActionLoading) return
+
         viewModelScope.launch {
             _state.value = _state.value.copy(
                 isActionLoading = true,

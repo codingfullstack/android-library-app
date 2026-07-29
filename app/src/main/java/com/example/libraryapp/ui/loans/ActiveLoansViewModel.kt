@@ -103,6 +103,8 @@ class ActiveLoansViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun returnLoan(bookCopyId: Int) {
+        if (_state.value.isActionLoading) return
+
         viewModelScope.launch {
             _state.value = _state.value.copy(
                 isActionLoading = true,
