@@ -1,7 +1,6 @@
 package com.example.libraryapp.ui.common
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.libraryapp.data.local.TokenManager
@@ -11,6 +10,7 @@ import com.example.libraryapp.data.remote.isSessionExpiredError
 import com.example.libraryapp.data.remote.readApiErrorMessage
 import com.example.libraryapp.data.repository.AuthSaugykla
 import com.example.libraryapp.notifications.FcmTokenRegistrar
+import com.example.libraryapp.util.SafeLog
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -68,7 +68,7 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
 
             runCatching { repository.getMe() }
                 .onSuccess { user ->
-                    Log.d("AUTH", "SESSION USER LOADED = ${user.email}, role=${user.role}")
+                    SafeLog.debug("AUTH", "Session user loaded")
                     FcmTokenRegistrar.syncCurrentToken(getApplication())
                     _state.value = SessionState(user = user, isLoading = false)
                 }
@@ -79,7 +79,7 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
                         else -> throwable.readApiErrorMessage("Nepavyko patikrinti sesijos.")
                     }
 
-                    Log.d("AUTH", "SESSION LOAD FAILED = $message", throwable)
+                    SafeLog.debug("AUTH", "Session load failed", throwable)
                     _state.value = SessionState(
                         user = null,
                         isLoading = false,

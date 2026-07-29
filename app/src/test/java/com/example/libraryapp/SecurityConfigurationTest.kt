@@ -1,8 +1,10 @@
 package com.example.libraryapp
 
 import com.example.libraryapp.data.remote.isAccessDeniedStatus
+import com.example.libraryapp.data.remote.HttpLoggingPolicy
 import com.example.libraryapp.data.remote.isSessionExpiredStatus
 import java.io.File
+import okhttp3.logging.HttpLoggingInterceptor
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -48,10 +50,30 @@ class SecurityConfigurationTest {
     fun `auth tokens are not logged`() {
         val tokenManager = projectFile("app/src/main/java/com/example/libraryapp/data/local/TokenManager.kt").readText()
         val loginViewModel = projectFile("app/src/main/java/com/example/libraryapp/ui/auth/LoginViewModel.kt").readText()
+        val sessionViewModel = projectFile("app/src/main/java/com/example/libraryapp/ui/common/SessionViewModel.kt").readText()
 
         assertFalse(tokenManager.contains("TOKEN SAVED ="))
         assertFalse(tokenManager.contains("TOKEN READ ="))
         assertFalse(loginViewModel.contains("TOKEN READ AFTER SAVE"))
+        assertFalse(sessionViewModel.contains("user.email"))
+        assertFalse(sessionViewModel.contains("role=$"))
+    }
+
+    @Test
+    fun `http logging policy never logs sensitive bodies`() {
+        assertTrue(HttpLoggingPolicy.redactedHeaders.contains("Authorization"))
+        assertFalse(HttpLoggingPolicy.allowsBodyLogging(isDebugBuild = true, encodedPath = "/api/auth/login"))
+        assertFalse(HttpLoggingPolicy.allowsBodyLogging(isDebugBuild = true, encodedPath = "/api/auth/device-token"))
+        assertFalse(HttpLoggingPolicy.allowsBodyLogging(isDebugBuild = true, encodedPath = "/api/auth/reservations"))
+        assertFalse(HttpLoggingPolicy.allowsBodyLogging(isDebugBuild = true, encodedPath = "/api/auth/loans/active"))
+        assertFalse(HttpLoggingPolicy.allowsBodyLogging(isDebugBuild = true, encodedPath = "/api/auth/notifications"))
+    }
+
+    @Test
+    fun `release logging is disabled and debug logging is bounded`() {
+        assertTrue(HttpLoggingPolicy.level(isDebugBuild = false) == HttpLoggingInterceptor.Level.NONE)
+        assertTrue(HttpLoggingPolicy.level(isDebugBuild = true) == HttpLoggingInterceptor.Level.BASIC)
+        assertFalse(HttpLoggingPolicy.level(isDebugBuild = true) == HttpLoggingInterceptor.Level.BODY)
     }
 
     @Test
