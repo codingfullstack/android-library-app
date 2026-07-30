@@ -1,7 +1,9 @@
 package com.example.libraryapp
 
+import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.example.libraryapp.data.remote.dto.BookByQrDto
@@ -14,14 +16,16 @@ import org.junit.Test
 
 class ReservationCancelComposeTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
     fun cancelButtonVisibilityFollowsCanCancel() {
+        val reservation = mutableStateOf(reservation(canCancel = true))
+
         composeRule.setContent {
             MaterialTheme {
                 MemberReservationListCard(
-                    reservation = reservation(canCancel = true),
+                    reservation = reservation.value,
                     onOpenBook = {}
                 )
             }
@@ -29,13 +33,8 @@ class ReservationCancelComposeTest {
 
         composeRule.onNodeWithText("Atsaukti rezervacija").assertExists()
 
-        composeRule.setContent {
-            MaterialTheme {
-                MemberReservationListCard(
-                    reservation = reservation(canCancel = false),
-                    onOpenBook = {}
-                )
-            }
+        composeRule.runOnIdle {
+            reservation.value = reservation(canCancel = false)
         }
 
         composeRule.onNodeWithText("Atsaukti rezervacija").assertDoesNotExist()
@@ -60,15 +59,21 @@ class ReservationCancelComposeTest {
     fun confirmationDialogRequiresExplicitConfirm() {
         var confirmed = 0
         var dismissed = 0
+        val showDialog = mutableStateOf(true)
 
         composeRule.setContent {
             MaterialTheme {
-                CancelReservationDialog(
-                    reservation = reservation(canCancel = true),
-                    isLoading = false,
-                    onConfirm = { confirmed += 1 },
-                    onDismiss = { dismissed += 1 }
-                )
+                if (showDialog.value) {
+                    CancelReservationDialog(
+                        reservation = reservation(canCancel = true),
+                        isLoading = false,
+                        onConfirm = { confirmed += 1 },
+                        onDismiss = {
+                            dismissed += 1
+                            showDialog.value = false
+                        }
+                    )
+                }
             }
         }
 
@@ -77,15 +82,8 @@ class ReservationCancelComposeTest {
         assertEquals(0, confirmed)
         assertEquals(1, dismissed)
 
-        composeRule.setContent {
-            MaterialTheme {
-                CancelReservationDialog(
-                    reservation = reservation(canCancel = true),
-                    isLoading = false,
-                    onConfirm = { confirmed += 1 },
-                    onDismiss = { dismissed += 1 }
-                )
-            }
+        composeRule.runOnIdle {
+            showDialog.value = true
         }
 
         composeRule.onNodeWithText("Atsaukti").performClick()
