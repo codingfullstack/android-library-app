@@ -69,7 +69,8 @@ interface ApiService {
         @Query("sort") sort: String? = null,
         @Query("direction") direction: String? = null,
         @Query("per_page") perPage: Int = 100,
-        @Query("page") page: Int? = null
+        @Query("page") page: Int? = null,
+        @Query("scope_to_assigned_branch") scopeToAssignedBranch: Int = 1
     ): PaginatedResponseDto<BookDto>
 
     @GET("auth/books/{id}")

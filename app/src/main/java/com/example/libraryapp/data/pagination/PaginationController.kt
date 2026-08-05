@@ -1,5 +1,6 @@
 package com.example.libraryapp.data.pagination
 
+import com.example.libraryapp.data.remote.isSessionExpiredError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -149,6 +150,7 @@ class PaginationController<T, F>(
                 currentPage = currentPage,
                 lastPage = meta?.last_page ?: _state.value.lastPage,
                 nextPage = result.links?.next?.pageParameter(),
+                totalItems = meta?.total ?: _state.value.totalItems,
                 isLoading = false,
                 isRefreshing = false,
                 isLoadingMore = false,
@@ -158,6 +160,17 @@ class PaginationController<T, F>(
             _state.value
         } catch (error: Exception) {
             if (pendingFilters != null) {
+                return _state.value
+            }
+
+            if (error.isSessionExpiredError()) {
+                _state.value = _state.value.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    isLoadingMore = false,
+                    error = null,
+                    paginationError = null
+                )
                 return _state.value
             }
 

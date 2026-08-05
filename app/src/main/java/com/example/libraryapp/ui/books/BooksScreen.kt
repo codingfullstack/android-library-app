@@ -98,7 +98,6 @@ fun BooksScreen(
     var search by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf(BookFilter.ALL) }
     var selectedSort by remember { mutableStateOf(BookSort.TITLE_ASC) }
-    val summary = state.dashboardSummary
 
     LaunchedEffect(search, selectedFilter, selectedSort) {
         viewModel.updateFilters(
@@ -109,10 +108,6 @@ fun BooksScreen(
             direction = selectedSort.apiDirection
         )
     }
-
-    val availableBooks = state.books.filter { it.availableCopiesCount() > 0 }
-    val reservedBooks = state.books.filter { it.activeReservationsCount() > 0 }
-    val issuedBooks = state.books.filter { it.issuedCopiesCount() > 0 }
 
     val filteredBooks = state.books
         .filter { book ->
@@ -160,7 +155,7 @@ fun BooksScreen(
                 LoadingState(padding)
             }
 
-            state.error != null && state.books.isEmpty() -> {
+            state.error != null -> {
                 ErrorState(
                     padding = padding,
                     message = state.error ?: "Nepavyko gauti knygų.",
@@ -194,10 +189,10 @@ fun BooksScreen(
                     item {
                         SummaryRow(
                             isMember = isMember,
-                            total = summary?.book_copies_count ?: 0,
-                            available = summary?.available_book_copies_count ?: 0,
-                            issued = summary?.active_loans_count ?: 0,
-                            reserved = summary?.active_reservations_count ?: 0
+                            total = state.dashboardSummary?.book_copies_count ?: 0,
+                            available = state.dashboardSummary?.available_book_copies_count ?: 0,
+                            issued = state.dashboardSummary?.active_loans_count ?: 0,
+                            reserved = state.dashboardSummary?.active_reservations_count ?: 0
                         )
                     }
 
@@ -208,7 +203,7 @@ fun BooksScreen(
                         )
                     }
 
-                    if (filteredBooks.isEmpty() && !state.pagination.isRefreshing) {
+                    if (state.error == null && state.hasLoadedBooks && filteredBooks.isEmpty() && !state.pagination.isRefreshing) {
                         item {
                             EmptyResultsCard()
                         }
@@ -456,7 +451,7 @@ private fun SummaryRow(
                     )
                     SummaryStat(
                         modifier = Modifier.weight(1f),
-                        title = "Rezervuotos",
+                        title = "Aktyvios rez.",
                         value = reserved.toString(),
                         color = Color(0xFF6C4BFF),
                         icon = Icons.Filled.BookmarkBorder,
