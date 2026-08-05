@@ -40,10 +40,15 @@ class SecurityConfigurationTest {
         val manifest = projectFile("app/src/debug/AndroidManifest.xml").readText()
         val networkConfig = projectFile("app/src/debug/res/xml/network_security_config.xml").readText()
         val buildGradle = projectFile("app/build.gradle.kts").readText()
+        val debugApiUrl = Regex("http://([0-9.]+):8000/api/")
+            .find(buildGradle)
+            ?.groupValues
+            ?.get(1)
 
         assertTrue(manifest.contains("android:usesCleartextTraffic=\"true\""))
         assertTrue(networkConfig.contains("<domain-config cleartextTrafficPermitted=\"true\""))
-        assertTrue(buildGradle.contains("http://192.168.32.13:8000/api/"))
+        assertTrue(debugApiUrl != null)
+        assertTrue(networkConfig.contains("<domain>$debugApiUrl</domain>"))
     }
 
     @Test
@@ -77,11 +82,12 @@ class SecurityConfigurationTest {
     }
 
     @Test
-    fun `auth interceptor clears stale token on unauthorized response`() {
+    fun `auth interceptor reports stale session without clearing token directly`() {
         val interceptor = projectFile("app/src/main/java/com/example/libraryapp/data/remote/AuthInterceptor.kt").readText()
 
-        assertTrue(interceptor.contains("shouldClearStoredSessionToken(requestHadBearerToken, response.code, request.url.encodedPath)"))
-        assertTrue(interceptor.contains("tokenManager.clearToken()"))
+        assertTrue(interceptor.contains("shouldInvalidateAuthenticatedSession("))
+        assertTrue(interceptor.contains("SessionExpiredSignal.requestInvalidation("))
+        assertFalse(interceptor.contains("tokenManager.clearToken()"))
     }
 
     private fun projectFile(path: String): File {

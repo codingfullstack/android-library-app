@@ -34,8 +34,8 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val response = repository.login(email, password)
 
-                SessionExpiredSignal.reset()
                 tokenManager.saveToken(response.token)
+                SessionExpiredSignal.activateGeneration(tokenManager.currentSessionGeneration())
                 FcmTokenRegistrar.syncCurrentToken(getApplication())
 
                 _state.value = _state.value.copy(

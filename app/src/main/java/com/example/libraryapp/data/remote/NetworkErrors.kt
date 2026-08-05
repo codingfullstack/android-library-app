@@ -10,6 +10,14 @@ fun Throwable.readApiErrorMessage(fallback: String): String {
     }
 }
 
+fun Throwable.readDisplayableApiErrorMessage(fallback: String): String? {
+    if (isSessionExpiredError()) {
+        return null
+    }
+
+    return readApiErrorMessage(fallback)
+}
+
 private fun HttpException.readHttpErrorMessage(fallback: String): String {
     return try {
         val body = response()?.errorBody()?.string()

@@ -7,6 +7,7 @@ import com.example.libraryapp.data.remote.ApiService
 import com.example.libraryapp.data.remote.dto.ReservationDto
 import com.example.libraryapp.data.remote.dto.ReservationSummaryDto
 import com.example.libraryapp.data.remote.dto.ReservationsResponseDto
+import com.example.libraryapp.data.remote.isSessionExpiredError
 import com.example.libraryapp.data.remote.readApiErrorMessage
 import java.io.IOException
 import java.lang.reflect.UndeclaredThrowableException
@@ -122,16 +123,28 @@ class ReservationsSaugykla(
         } catch (e: ReservationCancellationException) {
             throw e
         } catch (e: HttpException) {
+            if (e.isSessionExpiredError()) {
+                throw e
+            }
+
             throw ReservationCancellationException(
                 statusCode = e.code(),
                 message = e.readApiErrorMessage(cancelFallbackForStatus(e.code()))
             )
         } catch (e: IOException) {
+            if (e.isSessionExpiredError()) {
+                throw e
+            }
+
             throw ReservationCancellationException(
                 statusCode = null,
                 message = "Nepavyko prisijungti prie serverio. Patikrinkite interneto ryšį."
             )
         } catch (e: UndeclaredThrowableException) {
+            if (e.undeclaredThrowable?.isSessionExpiredError() == true) {
+                throw e.undeclaredThrowable
+            }
+
             if (e.undeclaredThrowable is IOException) {
                 throw ReservationCancellationException(
                     statusCode = null,

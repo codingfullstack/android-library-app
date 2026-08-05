@@ -64,7 +64,7 @@ import com.example.libraryapp.R
 import com.example.libraryapp.data.remote.ApiClient
 import com.example.libraryapp.data.remote.dto.ReservationDto
 import com.example.libraryapp.data.remote.dto.ReservationSummaryDto
-import com.example.libraryapp.data.remote.readApiErrorMessage
+import com.example.libraryapp.data.remote.readDisplayableApiErrorMessage
 import com.example.libraryapp.data.repository.ReservationCancellationException
 import com.example.libraryapp.data.repository.ReservationListFilters
 import com.example.libraryapp.data.repository.ReservationsRepository
@@ -288,7 +288,7 @@ class MemberReservationsViewModel internal constructor(
                 val filters = _state.value.pagination.filters.copy(search = search, status = status)
                 if (isRefresh) repository.refresh() else repository.updateFilters(filters)
             } catch (e: Exception) {
-                _state.update { it.copy(error = e.readApiErrorMessage("Nepavyko gauti rezervaciju.")) }
+                _state.update { it.copy(error = e.readDisplayableApiErrorMessage("Nepavyko gauti rezervaciju.")) }
             }
         }
     }
@@ -348,7 +348,7 @@ class MemberReservationsViewModel internal constructor(
                 _state.update {
                     it.copy(
                         cancelMutation = ReservationCancelMutationState(),
-                        error = e.readApiErrorMessage("Nepavyko atsaukti rezervacijos.")
+                        error = e.readDisplayableApiErrorMessage("Nepavyko atsaukti rezervacijos.")
                     )
                 }
             }

@@ -5,7 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.libraryapp.data.remote.ApiClient
 import com.example.libraryapp.data.remote.dto.PublicLibraryDto
-import com.example.libraryapp.data.remote.readApiErrorMessage
+import com.example.libraryapp.data.remote.readDisplayableApiErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -58,7 +58,7 @@ class PublicLibrariesViewModel(application: Application) : AndroidViewModel(appl
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        error = e.readApiErrorMessage("Nepavyko gauti viešų bibliotekų.")
+                        error = e.readDisplayableApiErrorMessage("Nepavyko gauti viešų bibliotekų.")
                     )
                 }
             }
@@ -90,7 +90,7 @@ class PublicLibrariesViewModel(application: Application) : AndroidViewModel(appl
                 _state.update {
                     it.copy(
                         joiningLibraryId = null,
-                        error = e.readApiErrorMessage("Nepavyko prisijungti prie bibliotekos.")
+                        error = e.readDisplayableApiErrorMessage("Nepavyko prisijungti prie bibliotekos.")
                     )
                 }
             }

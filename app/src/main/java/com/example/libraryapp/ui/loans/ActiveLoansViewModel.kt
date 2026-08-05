@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.libraryapp.data.pagination.PaginationState
 import com.example.libraryapp.data.remote.ApiClient
 import com.example.libraryapp.data.remote.dto.ActiveLoanListItemDto
-import com.example.libraryapp.data.remote.readApiErrorMessage
+import com.example.libraryapp.data.remote.readDisplayableApiErrorMessage
 import com.example.libraryapp.data.repository.LoanListFilters
 import com.example.libraryapp.data.repository.LoansSaugykla
 import com.example.libraryapp.data.repository.NotificationsSaugykla
@@ -62,7 +62,7 @@ class ActiveLoansViewModel(application: Application) : AndroidViewModel(applicat
                 }
                 notificationsSaugykla.refreshUnreadCount()
             } catch (e: Exception) {
-                _state.update { it.copy(error = e.readApiErrorMessage("Nepavyko gauti aktyviu isduotu knygu.")) }
+                _state.update { it.copy(error = e.readDisplayableApiErrorMessage("Nepavyko gauti aktyviu isduotu knygu.")) }
             }
         }
     }
@@ -123,7 +123,7 @@ class ActiveLoansViewModel(application: Application) : AndroidViewModel(applicat
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isActionLoading = false,
-                    error = e.readApiErrorMessage("Nepavyko grazinti kopijos.")
+                    error = e.readDisplayableApiErrorMessage("Nepavyko grazinti kopijos.")
                 )
             }
         }

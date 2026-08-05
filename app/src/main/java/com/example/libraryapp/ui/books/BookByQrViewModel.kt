@@ -8,7 +8,9 @@ import com.example.libraryapp.data.remote.dto.BookCopyDto
 import com.example.libraryapp.data.remote.dto.BorrowRequest
 import com.example.libraryapp.data.remote.dto.LifecycleRequest
 import com.example.libraryapp.data.remote.dto.MemberDto
+import com.example.libraryapp.data.remote.isSessionExpiredError
 import com.example.libraryapp.data.remote.readApiErrorMessage
+import com.example.libraryapp.data.remote.readDisplayableApiErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -90,7 +92,7 @@ class BookByQrViewModel(
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isSearchingMembers = false,
-                    actionMessage = e.readApiErrorMessage("Nepavyko rasti nariu")
+                    actionMessage = e.readDisplayableApiErrorMessage("Nepavyko rasti nariu")
                 )
             }
         }
@@ -137,7 +139,7 @@ class BookByQrViewModel(
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isActionLoading = false,
-                    actionMessage = e.readApiErrorMessage("Nepavyko išduoti knygos")
+                    actionMessage = e.readDisplayableApiErrorMessage("Nepavyko išduoti knygos")
                 )
             }
         }
@@ -166,7 +168,7 @@ class BookByQrViewModel(
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isActionLoading = false,
-                    actionMessage = e.readApiErrorMessage("Nepavyko pakeisti kopijos būsenos")
+                    actionMessage = e.readDisplayableApiErrorMessage("Nepavyko pakeisti kopijos būsenos")
                 )
             }
         }
@@ -188,7 +190,7 @@ class BookByQrViewModel(
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isActionLoading = false,
-                    actionMessage = e.readApiErrorMessage("Nepavyko grąžinti knygos")
+                    actionMessage = e.readDisplayableApiErrorMessage("Nepavyko grąžinti knygos")
                 )
             }
         }
@@ -206,7 +208,11 @@ class BookByQrViewModel(
     }
 }
 
-private fun Throwable.readBookQrErrorMessage(): String {
+private fun Throwable.readBookQrErrorMessage(): String? {
+    if (isSessionExpiredError()) {
+        return null
+    }
+
     if (this is HttpException && code() == 422) {
         return readApiErrorMessage("Nuskenuotas QR kodas neatitinka sistemos, prašome bandyti dar kartą.")
     }
@@ -217,5 +223,4 @@ private fun Throwable.readBookQrErrorMessage(): String {
 
     return readApiErrorMessage("Nepavyko nuskaityti QR kodo.")
 }
-
 

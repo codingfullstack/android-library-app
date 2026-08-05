@@ -55,7 +55,7 @@ import com.example.libraryapp.R
 import com.example.libraryapp.data.pagination.PaginationState
 import com.example.libraryapp.data.remote.ApiClient
 import com.example.libraryapp.data.remote.dto.ActiveLoanListItemDto
-import com.example.libraryapp.data.remote.readApiErrorMessage
+import com.example.libraryapp.data.remote.readDisplayableApiErrorMessage
 import com.example.libraryapp.data.repository.LoanListFilters
 import com.example.libraryapp.data.repository.LoansSaugykla
 import com.example.libraryapp.ui.common.LibraryAppScaffold
@@ -191,7 +191,7 @@ class MemberLoansViewModel(application: Application) : AndroidViewModel(applicat
             try {
                 if (isRefresh) repository.refresh() else repository.loadFirstPage()
             } catch (e: Exception) {
-                _state.update { it.copy(error = e.readApiErrorMessage("Nepavyko gauti isduotu knygu.")) }
+                _state.update { it.copy(error = e.readDisplayableApiErrorMessage("Nepavyko gauti isduotu knygu.")) }
             }
         }
     }

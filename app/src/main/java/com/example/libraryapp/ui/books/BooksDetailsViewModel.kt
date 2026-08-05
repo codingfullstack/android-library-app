@@ -7,7 +7,7 @@ import com.example.libraryapp.data.remote.ApiClient
 import com.example.libraryapp.data.remote.dto.BookDetailsDto
 import com.example.libraryapp.data.remote.dto.MemberDto
 import com.example.libraryapp.data.remote.dto.UserDto
-import com.example.libraryapp.data.remote.readApiErrorMessage
+import com.example.libraryapp.data.remote.readDisplayableApiErrorMessage
 import com.example.libraryapp.data.repository.AuthSaugykla
 import com.example.libraryapp.data.repository.BooksSaugykla
 import com.example.libraryapp.data.repository.ReservationCancellationException
@@ -67,7 +67,7 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
                 _state.value = _state.value.copy(
                     isLoading = false,
                     isRefreshing = false,
-                    error = e.readApiErrorMessage("Nepavyko gauti knygos detaliu.")
+                    error = e.readDisplayableApiErrorMessage("Nepavyko gauti knygos detaliu.")
                 )
             }
         }
@@ -95,7 +95,7 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isSearchingMembers = false,
-                    error = e.readApiErrorMessage("Nepavyko rasti nariu.")
+                    error = e.readDisplayableApiErrorMessage("Nepavyko rasti nariu.")
                 )
             }
         }
@@ -140,7 +140,7 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isActionLoading = false,
-                    error = e.readApiErrorMessage("Nepavyko išduoti kopijos.")
+                    error = e.readDisplayableApiErrorMessage("Nepavyko išduoti kopijos.")
                 )
             }
         }
@@ -168,7 +168,7 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isActionLoading = false,
-                    error = e.readApiErrorMessage("Nepavyko grąžinti kopijos.")
+                    error = e.readDisplayableApiErrorMessage("Nepavyko grąžinti kopijos.")
                 )
             }
         }
@@ -209,7 +209,7 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isActionLoading = false,
-                    error = e.readApiErrorMessage("Nepavyko sukurti rezervacijos.")
+                    error = e.readDisplayableApiErrorMessage("Nepavyko sukurti rezervacijos.")
                 )
             }
         }
@@ -246,7 +246,7 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isActionLoading = false,
-                    error = e.readApiErrorMessage("Nepavyko pakeisti kopijos būsenos.")
+                    error = e.readDisplayableApiErrorMessage("Nepavyko pakeisti kopijos būsenos.")
                 )
             }
         }
@@ -281,7 +281,7 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     cancelReservationId = null,
-                    error = e.readApiErrorMessage("Nepavyko atsaukti rezervacijos.")
+                    error = e.readDisplayableApiErrorMessage("Nepavyko atsaukti rezervacijos.")
                 )
             }
         }

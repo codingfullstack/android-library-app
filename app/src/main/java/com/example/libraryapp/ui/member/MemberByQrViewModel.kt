@@ -7,7 +7,7 @@ import com.example.libraryapp.data.remote.ApiService
 import com.example.libraryapp.data.remote.dto.LibrarySummaryDto
 import com.example.libraryapp.data.remote.dto.MemberDto
 import com.example.libraryapp.data.remote.dto.MembershipScanRequest
-import com.example.libraryapp.data.remote.readApiErrorMessage
+import com.example.libraryapp.data.remote.readDisplayableApiErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -76,7 +76,7 @@ class MemberByQrViewModel(
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        error = e.readApiErrorMessage("Nepavyko rasti vartotojo.")
+                        error = e.readDisplayableApiErrorMessage("Nepavyko rasti vartotojo.")
                     )
                 }
             }
@@ -122,7 +122,7 @@ class MemberByQrViewModel(
                 _state.update {
                     it.copy(
                         isAdding = false,
-                        error = e.readApiErrorMessage("Nepavyko pridėti vartotojo prie bibliotekos.")
+                        error = e.readDisplayableApiErrorMessage("Nepavyko pridėti vartotojo prie bibliotekos.")
                     )
                 }
             }
