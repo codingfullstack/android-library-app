@@ -47,6 +47,7 @@ import com.example.libraryapp.ui.books.BookByQrScreen
 import com.example.libraryapp.ui.notifications.NotificationsScreen
 import com.example.libraryapp.ui.settings.SettingsScreen
 import com.example.libraryapp.ui.theme.LibraryAppTheme
+import com.example.libraryapp.util.SessionDebug
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -69,6 +70,17 @@ class MainActivity : ComponentActivity() {
             LibraryAppTheme(darkTheme = false) {
                 val navController = rememberNavController()
                 val sessionViewModel: SessionViewModel = viewModel(viewModelStoreOwner = this@MainActivity)
+                val sessionState = sessionViewModel.state.collectAsState().value
+
+                LaunchedEffect(sessionState.authExpired) {
+                    if (sessionState.authExpired) {
+                        navController.navigate("login") {
+                            popUpTo(0) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                        SessionDebug.log("Authenticated navigation removed")
+                    }
+                }
 
                 NavHost(
                     navController = navController,
@@ -88,7 +100,6 @@ class MainActivity : ComponentActivity() {
                     }
 
                     composable("home") {
-                        val sessionState = sessionViewModel.state.collectAsState().value
                         val user = sessionState.user
 
                         LaunchedEffect(Unit) {
@@ -109,12 +120,6 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         } else if (sessionState.authExpired) {
-                            LaunchedEffect(sessionState.authExpired) {
-                                tokenManager.clearToken()
-                                navController.navigate("login") {
-                                    popUpTo("home") { inclusive = true }
-                                }
-                            }
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 CircularProgressIndicator()
                             }
@@ -146,10 +151,7 @@ class MainActivity : ComponentActivity() {
                                 "superadministratorius", "administratorius", "darbuotojas" -> HomeScreen(navController = navController)
                                 else -> {
                                     LaunchedEffect(user?.role) {
-                                        tokenManager.clearToken()
-                                        navController.navigate("login") {
-                                            popUpTo("home") { inclusive = true }
-                                        }
+                                        sessionViewModel.clearLocalSession()
                                     }
 
                                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

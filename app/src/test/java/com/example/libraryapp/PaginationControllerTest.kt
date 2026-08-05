@@ -2,6 +2,7 @@ package com.example.libraryapp
 
 import com.example.libraryapp.data.pagination.PagedResult
 import com.example.libraryapp.data.pagination.PaginationController
+import com.example.libraryapp.data.remote.SessionExpiredException
 import com.example.libraryapp.data.remote.dto.PaginationMetaDto
 import com.example.libraryapp.data.remote.dto.PaginatorLinksDto
 import kotlinx.coroutines.CompletableDeferred
@@ -60,6 +61,26 @@ class PaginationControllerTest {
         assertEquals(listOf(1, 3), state.items.map { it.id })
         assertEquals(3, state.currentPage)
         assertNull(state.nextPage)
+    }
+
+    @Test
+    fun keepsServerTotalSeparateFromLoadedItemsAcrossPages() = runBlocking {
+        val firstPageItems = (1..20).map { Item(it, "Item $it") }
+        val secondPageItems = (21..40).map { Item(it, "Item $it") }
+        val controller = controllerWithPages(
+            1 to page(firstPageItems, 1, 3, 2, total = 55),
+            2 to page(secondPageItems, 2, 3, 3, total = 55)
+        )
+
+        val firstPage = controller.loadFirstPage()
+
+        assertEquals(20, firstPage.items.size)
+        assertEquals(55, firstPage.totalItems)
+
+        val secondPage = controller.loadNextPage()
+
+        assertEquals(40, secondPage.items.size)
+        assertEquals(55, secondPage.totalItems)
     }
 
     @Test
@@ -337,6 +358,22 @@ class PaginationControllerTest {
         assertEquals(2, pageOneRequests)
     }
 
+    @Test
+    fun sessionExpirationDoesNotBecomeAVisiblePaginationError() = runBlocking {
+        val controller = PaginationController(
+            initialFilters = Filters(),
+            getId = { item: Item -> item.id },
+            loadPage = { _, _ -> throw SessionExpiredException() }
+        )
+
+        val state = controller.loadFirstPage()
+
+        assertTrue(state.items.isEmpty())
+        assertFalse(state.isLoading)
+        assertNull(state.error)
+        assertNull(state.paginationError)
+    }
+
     private fun controllerWithPages(vararg pages: Pair<Int, PagedResult<Item>>): PaginationController<Item, Filters> {
         val byPage = pages.toMap()
 
@@ -353,7 +390,8 @@ class PaginationControllerTest {
         items: List<Item>,
         currentPage: Int,
         lastPage: Int,
-        nextPage: Int?
+        nextPage: Int?,
+        total: Int = items.size
     ): PagedResult<Item> {
         return PagedResult(
             data = items,
@@ -362,7 +400,7 @@ class PaginationControllerTest {
                 current_page = currentPage,
                 last_page = lastPage,
                 per_page = 20,
-                total = items.size
+                total = total
             )
         )
     }

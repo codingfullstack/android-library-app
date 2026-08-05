@@ -8,7 +8,7 @@ import com.example.libraryapp.data.remote.dto.ActiveLoanListItemDto
 import com.example.libraryapp.data.remote.dto.MemberDashboardDto
 import com.example.libraryapp.data.remote.dto.ReservationDto
 import com.example.libraryapp.data.remote.dto.UserDto
-import com.example.libraryapp.data.remote.readApiErrorMessage
+import com.example.libraryapp.data.remote.readDisplayableApiErrorMessage
 import com.example.libraryapp.data.repository.AuthSaugykla
 import com.example.libraryapp.data.repository.NotificationsSaugykla
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,7 +66,7 @@ class MemberHomeViewModel(application: Application) : AndroidViewModel(applicati
                 _state.value = _state.value.copy(
                     isLoading = false,
                     isRefreshing = false,
-                    error = e.readApiErrorMessage("Nepavyko gauti nario duomenu.")
+                    error = e.readDisplayableApiErrorMessage("Nepavyko gauti nario duomenu.")
                 )
             } finally {
                 isDashboardRequestRunning = false

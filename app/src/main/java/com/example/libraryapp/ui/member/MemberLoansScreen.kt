@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,16 +51,21 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.libraryapp.R
 import com.example.libraryapp.data.pagination.PaginationState
 import com.example.libraryapp.data.remote.ApiClient
 import com.example.libraryapp.data.remote.dto.ActiveLoanListItemDto
-import com.example.libraryapp.data.remote.readApiErrorMessage
+import com.example.libraryapp.data.remote.readDisplayableApiErrorMessage
 import com.example.libraryapp.data.repository.LoanListFilters
 import com.example.libraryapp.data.repository.LoansSaugykla
 import com.example.libraryapp.ui.common.LibraryAppScaffold
 import com.example.libraryapp.ui.common.RefreshableContent
+import com.example.libraryapp.ui.common.StatusBadge
+import com.example.libraryapp.ui.common.displayStatus
 import com.example.libraryapp.ui.common.formatApiDateTime
 import com.example.libraryapp.ui.common.paginationBottomItem
+import com.example.libraryapp.ui.common.foregroundColor
+import com.example.libraryapp.ui.common.uiStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -185,7 +191,7 @@ class MemberLoansViewModel(application: Application) : AndroidViewModel(applicat
             try {
                 if (isRefresh) repository.refresh() else repository.loadFirstPage()
             } catch (e: Exception) {
-                _state.update { it.copy(error = e.readApiErrorMessage("Nepavyko gauti isduotu knygu.")) }
+                _state.update { it.copy(error = e.readDisplayableApiErrorMessage("Nepavyko gauti isduotu knygu.")) }
             }
         }
     }
@@ -355,9 +361,9 @@ private fun LoanFilterRow(
                     Text(
                         when (filter) {
                             LoanFilter.ALL -> "Visos"
-                            LoanFilter.ACTIVE -> "Aktyvios"
-                            LoanFilter.OVERDUE -> "Vėluoja"
-                            LoanFilter.DUE_SOON -> "Greitai grąžinti"
+                            LoanFilter.ACTIVE -> stringResource(R.string.loan_status_active)
+                            LoanFilter.OVERDUE -> stringResource(R.string.loan_status_overdue)
+                            LoanFilter.DUE_SOON -> stringResource(R.string.loan_status_due_soon)
                         }
                     )
                 },
@@ -369,9 +375,9 @@ private fun LoanFilterRow(
                                 .background(
                                     color = when (filter) {
                                         LoanFilter.ALL -> Color(0xFF17875B)
-                                        LoanFilter.ACTIVE -> Color(0xFF17875B)
-                                        LoanFilter.OVERDUE -> Color(0xFFE45757)
-                                        LoanFilter.DUE_SOON -> Color(0xFFEF9B0F)
+                                        LoanFilter.ACTIVE -> com.example.libraryapp.ui.common.LoanDisplayStatus.ACTIVE.uiStyle().colorToken.foregroundColor()
+                                        LoanFilter.OVERDUE -> com.example.libraryapp.ui.common.LoanDisplayStatus.OVERDUE.uiStyle().colorToken.foregroundColor()
+                                        LoanFilter.DUE_SOON -> com.example.libraryapp.ui.common.LoanDisplayStatus.DUE_SOON.uiStyle().colorToken.foregroundColor()
                                     },
                                     shape = CircleShape
                                 )
@@ -385,12 +391,7 @@ private fun LoanFilterRow(
 
 @Composable
 private fun MemberLoanListCard(loan: ActiveLoanListItemDto) {
-    val overdue = loan.is_overdue == true
-    val status = when {
-        overdue -> Triple(loan.status_label ?: "Vėluoja", Color(0xFFFFECEC), Color(0xFFE45757))
-        loan.is_due_soon == true -> Triple(loan.status_label ?: "Greitai grąžinti", Color(0xFFFFF5E3), Color(0xFFEF9B0F))
-        else -> Triple(loan.status_label ?: "Aktyvi", Color(0xFFEAF7F2), Color(0xFF17875B))
-    }
+    val statusStyle = loan.displayStatus().uiStyle()
 
     Card(
         shape = RoundedCornerShape(20.dp),
@@ -437,11 +438,7 @@ private fun MemberLoanListCard(loan: ActiveLoanListItemDto) {
                         )
                     }
 
-                    LoanStatusPill(
-                        label = status.first,
-                        background = status.second,
-                        foreground = status.third
-                    )
+                    StatusBadge(style = statusStyle)
                 }
 
                 Text(
@@ -457,7 +454,11 @@ private fun MemberLoanListCard(loan: ActiveLoanListItemDto) {
                         "Grąžinti iki: ${formatApiDateTime(loan.due_at)}"
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (overdue) status.third else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (loan.displayStatus() == com.example.libraryapp.ui.common.LoanDisplayStatus.OVERDUE) {
+                        statusStyle.colorToken.foregroundColor()
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 )
 
                 Text(
@@ -510,23 +511,6 @@ private fun LoanCoverPlaceholder(
                     .background(Color(0xFF1A936F), RoundedCornerShape(50))
             )
         }
-    }
-}
-
-@Composable
-private fun LoanStatusPill(
-    label: String,
-    background: Color,
-    foreground: Color
-) {
-    Surface(shape = RoundedCornerShape(999.dp), color = background) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = foreground,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-        )
     }
 }
 

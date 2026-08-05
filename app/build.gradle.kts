@@ -85,6 +85,7 @@ dependencies {
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.lifecycle.livedata)
     implementation(libs.coroutines.android)
+    testImplementation(libs.coroutines.test)
 //
 //
     implementation(libs.androidx.core.ktx)

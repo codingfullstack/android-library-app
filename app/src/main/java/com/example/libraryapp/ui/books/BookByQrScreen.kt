@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,13 +63,17 @@ import com.example.libraryapp.data.remote.dto.BookCopyDto
 import com.example.libraryapp.data.remote.dto.MemberDto
 import com.example.libraryapp.data.remote.dto.ReservationDto
 import com.example.libraryapp.ui.books.components.BorrowCopyDialog
+import com.example.libraryapp.ui.common.backgroundColor
+import com.example.libraryapp.ui.common.bookCopyDisplayStatus
+import com.example.libraryapp.ui.common.displayStatus
 import com.example.libraryapp.ui.common.LibraryAppScaffold
 import com.example.libraryapp.ui.common.RefreshableContent
 import com.example.libraryapp.ui.common.conditionLabel
 import com.example.libraryapp.ui.common.formatApiDateTime
+import com.example.libraryapp.ui.common.foregroundColor
 import com.example.libraryapp.ui.common.isApiDateTimeOverdue
 import com.example.libraryapp.ui.common.normalizeStatus
-import com.example.libraryapp.ui.common.statusLabel
+import com.example.libraryapp.ui.common.uiStyle
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -350,21 +355,7 @@ private fun QrBookHeroCard(
     copyStatus: String?,
     hasReservationQueue: Boolean
 ) {
-    val status = normalizeStatus(copyStatus)
-    val statusText = when {
-        status == "laisva" -> "Galima"
-        status in listOf("išduota", "vėluoja") -> "Išduota"
-        status in listOf("prarasta", "tvarkoma", "nurašyta") -> statusLabel(status)
-        hasReservationQueue -> "Yra rezervacijų eilė"
-        else -> statusLabel(status)
-    }
-    val statusColors = when {
-        status == "laisva" -> Pair(Color(0xFFEAF7F2), Color(0xFF17875B))
-        status in listOf("išduota", "vėluoja") -> Pair(Color(0xFFFFF5E3), Color(0xFFEF9B0F))
-        status in listOf("prarasta", "tvarkoma", "nurašyta") -> Pair(Color(0xFFFFECEC), Color(0xFFE45757))
-        hasReservationQueue -> Pair(Color(0xFFF1EEFF), Color(0xFF6C4BFF))
-        else -> Pair(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    val statusStyle = bookCopyDisplayStatus(copyStatus).uiStyle()
 
     Card(
         shape = RoundedCornerShape(24.dp),
@@ -385,9 +376,9 @@ private fun QrBookHeroCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 StatusBadge(
-                    text = statusText,
-                    background = statusColors.first,
-                    foreground = statusColors.second
+                    text = stringResource(statusStyle.labelRes),
+                    background = statusStyle.colorToken.backgroundColor(),
+                    foreground = statusStyle.colorToken.foregroundColor()
                 )
 
                 Text(
@@ -513,6 +504,7 @@ private fun QrCopyCard(
 ) {
     var expanded by rememberSaveable(copy.id) { mutableStateOf(false) }
     val status = normalizeStatus(copy.status)
+    val statusStyle = copy.displayStatus().uiStyle()
     val canBorrow = copy.canBorrow == true
     val canReturn = copy.canReturn == true
     val activeLoan = copy.activeLoan
@@ -522,13 +514,6 @@ private fun QrCopyCard(
         copy.location?.room,
         copy.location?.shelf
     ).joinToString(" / ").ifBlank { "-" }
-    val statusTone = when (status) {
-        "laisva" -> Triple(copy.statusLabel ?: "Galima", Color(0xFFEAF7F2), Color(0xFF17875B))
-        "išduota", "vėluoja" -> Triple(copy.statusLabel ?: "Išduota", Color(0xFFFFF5E3), Color(0xFFEF9B0F))
-        "prarasta", "tvarkoma", "nurašyta" -> Triple(copy.statusLabel ?: statusLabel(status), Color(0xFFFFECEC), Color(0xFFE45757))
-        else -> Triple(copy.statusLabel ?: status ?: "-", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-
     Card(
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFFFCFCFD)),
@@ -545,17 +530,13 @@ private fun QrCopyCard(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = when (status) {
-                        "laisva" -> Color(0xFFEAF7F2)
-                        "išduota", "vėluoja" -> Color(0xFFFFF5E3)
-                        else -> Color(0xFFF1EEFF)
-                    },
+                    color = statusStyle.colorToken.backgroundColor(),
                     modifier = Modifier.size(34.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = copy.id.toString(),
-                            color = statusTone.third,
+                            color = statusStyle.colorToken.foregroundColor(),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -648,9 +629,9 @@ private fun QrCopyCard(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     StatusBadge(
-                        text = statusTone.first,
-                        background = statusTone.second,
-                        foreground = statusTone.third
+                        text = stringResource(statusStyle.labelRes),
+                        background = statusStyle.colorToken.backgroundColor(),
+                        foreground = statusStyle.colorToken.foregroundColor()
                     )
                     IconButton(
                         onClick = { expanded = !expanded },

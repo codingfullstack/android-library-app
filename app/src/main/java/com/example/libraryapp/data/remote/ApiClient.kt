@@ -16,12 +16,8 @@ object ApiClient {
         val tokenManager = TokenManager(context)
 
         val logging = HttpLoggingInterceptor().apply {
-            redactHeader("Authorization")
-            level = if (BuildConfig.DEBUG) {
-                HttpLoggingInterceptor.Level.BODY
-            } else {
-                HttpLoggingInterceptor.Level.NONE
-            }
+            HttpLoggingPolicy.redactedHeaders.forEach(::redactHeader)
+            level = HttpLoggingPolicy.level(BuildConfig.DEBUG)
         }
 
         val okHttpClient = OkHttpClient.Builder()

@@ -5,21 +5,26 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.libraryapp.data.pagination.PaginationState
 import com.example.libraryapp.data.remote.ApiClient
-import com.example.libraryapp.data.remote.readApiErrorMessage
+import com.example.libraryapp.data.remote.SessionExpiredSignal
+import com.example.libraryapp.data.remote.isSessionExpiredError
+import com.example.libraryapp.data.remote.readDisplayableApiErrorMessage
 import com.example.libraryapp.data.remote.dto.BookDto
 import com.example.libraryapp.data.remote.dto.DashboardSummaryDto
 import com.example.libraryapp.data.repository.BookListFilters
 import com.example.libraryapp.data.repository.BooksSaugykla
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.launch
 
 data class BooksState(
     val pagination: PaginationState<BookDto, BookListFilters> = PaginationState(filters = BookListFilters(), isLoading = true),
     val dashboardSummary: DashboardSummaryDto? = null,
-    val error: String? = null
+    val error: String? = null,
+    val hasLoadedBooks: Boolean = false
 ) {
     val books: List<BookDto>
         get() = pagination.items
@@ -42,7 +47,13 @@ class BooksViewModel(application: Application) : AndroidViewModel(application) {
     init {
         viewModelScope.launch {
             repository.pagedBooks.collect { pagination ->
-                _state.update { current -> current.copy(pagination = pagination, error = pagination.error) }
+                _state.update { current ->
+                    current.copy(
+                        pagination = pagination,
+                        error = pagination.error,
+                        hasLoadedBooks = current.hasLoadedBooks || (pagination.currentPage > 0 && pagination.error == null)
+                    )
+                }
             }
         }
         loadBooks()
@@ -51,16 +62,51 @@ class BooksViewModel(application: Application) : AndroidViewModel(application) {
     fun loadBooks(isRefresh: Boolean = false) {
         viewModelScope.launch {
             try {
-                val summary = api.getDashboardSummary().summary
-                if (isRefresh) {
-                    repository.refresh()
-                } else {
-                    repository.loadFirstPage()
+                supervisorScope {
+                    val booksDeferred = async {
+                        if (isRefresh) {
+                            repository.refresh()
+                        } else {
+                            repository.loadFirstPage()
+                        }
+                    }
+                    val summaryDeferred = async { api.getDashboardSummary().summary }
+
+                    booksDeferred.await()
+                    val summary = summaryDeferred.await()
+
+                    _state.update { it.copy(dashboardSummary = summary) }
                 }
 
-                _state.update { it.copy(dashboardSummary = summary, error = null) }
+                if (SessionExpiredSignal.isExpired.value) {
+                    _state.update { it.copy(dashboardSummary = null, error = null, hasLoadedBooks = false) }
+                    return@launch
+                }
+
+                val loadedPagination = repository.pagedBooks.value
+                if (loadedPagination.error != null || loadedPagination.currentPage == 0) {
+                    _state.update {
+                        it.copy(
+                            error = loadedPagination.error.toDisplayableBooksError(),
+                            hasLoadedBooks = false
+                        )
+                    }
+                    return@launch
+                }
+
+                _state.update { it.copy(error = null) }
             } catch (e: Exception) {
-                _state.update { it.copy(error = e.readApiErrorMessage("Nepavyko gauti knygu saraso.")) }
+                if (e.isSessionExpiredError()) {
+                    _state.update { it.copy(dashboardSummary = null, error = null, hasLoadedBooks = false) }
+                    return@launch
+                }
+
+                _state.update {
+                    it.copy(
+                        error = e.readDisplayableApiErrorMessage("Nepavyko gauti knygu saraso."),
+                        hasLoadedBooks = false
+                    )
+                }
             }
         }
     }
@@ -101,4 +147,12 @@ class BooksViewModel(application: Application) : AndroidViewModel(application) {
         if (_state.value.isRefreshing) return
         loadBooks(isRefresh = true)
     }
+}
+
+private fun String?.toDisplayableBooksError(): String {
+    if (this.isNullOrBlank() || startsWith("HTTP ")) {
+        return "Nepavyko gauti knygu saraso."
+    }
+
+    return this
 }

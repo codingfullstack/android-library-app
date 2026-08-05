@@ -24,7 +24,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.CheckCircleOutline
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -32,10 +34,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -46,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,16 +60,23 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.libraryapp.data.pagination.PaginationState
+import com.example.libraryapp.R
 import com.example.libraryapp.data.remote.ApiClient
 import com.example.libraryapp.data.remote.dto.ReservationDto
 import com.example.libraryapp.data.remote.dto.ReservationSummaryDto
-import com.example.libraryapp.data.remote.readApiErrorMessage
+import com.example.libraryapp.data.remote.readDisplayableApiErrorMessage
+import com.example.libraryapp.data.repository.ReservationCancellationException
 import com.example.libraryapp.data.repository.ReservationListFilters
+import com.example.libraryapp.data.repository.ReservationsRepository
 import com.example.libraryapp.data.repository.ReservationsSaugykla
 import com.example.libraryapp.ui.common.LibraryAppScaffold
 import com.example.libraryapp.ui.common.RefreshableContent
+import com.example.libraryapp.ui.common.StatusBadge
+import com.example.libraryapp.ui.common.displayStatus
 import com.example.libraryapp.ui.common.formatApiDateTime
+import com.example.libraryapp.ui.common.foregroundColor
 import com.example.libraryapp.ui.common.paginationBottomItem
+import com.example.libraryapp.ui.common.uiStyle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -99,6 +112,8 @@ fun MemberReservationsScreen(
     val state by viewModel.state.collectAsState()
     var search by remember { mutableStateOf("") }
     var selectedFilter by remember { mutableStateOf(ReservationFilter.ALL) }
+    var reservationToCancel by remember { mutableStateOf<ReservationDto?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(search, selectedFilter) {
         viewModel.loadReservations(
@@ -107,11 +122,34 @@ fun MemberReservationsScreen(
         )
     }
 
+    LaunchedEffect(state.actionMessage) {
+        state.actionMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearActionMessage()
+        }
+    }
+
+    CancelReservationDialog(
+        reservation = reservationToCancel,
+        isLoading = state.cancelMutation.pendingReservationId == reservationToCancel?.id,
+        onConfirm = {
+            val reservationId = reservationToCancel?.id ?: return@CancelReservationDialog
+            viewModel.cancelReservation(reservationId)
+            reservationToCancel = null
+        },
+        onDismiss = {
+            if (state.cancelMutation.pendingReservationId == null) {
+                reservationToCancel = null
+            }
+        }
+    )
+
     LibraryAppScaffold(
         navController = navController,
         selectedRoute = selectedRoute,
         title = title,
-        subtitle = subtitle
+        subtitle = subtitle,
+        snackbarHostState = snackbarHostState
     ) { padding ->
         RefreshableContent(
             isRefreshing = state.isRefreshing,
@@ -159,6 +197,8 @@ fun MemberReservationsScreen(
                 items(state.reservations, key = { it.id ?: it.hashCode() }) { reservation ->
                     MemberReservationListCard(
                         reservation = reservation,
+                        isCancelLoading = state.cancelMutation.pendingReservationId == reservation.id,
+                        onCancelClick = { reservationToCancel = reservation },
                         onOpenBook = {
                             val bookId = reservation.book?.id ?: reservation.book_id
 
@@ -185,7 +225,9 @@ fun MemberReservationsScreen(
 data class MemberReservationsState(
     val pagination: PaginationState<ReservationDto, ReservationListFilters> = PaginationState(filters = ReservationListFilters(), isLoading = true),
     val summary: ReservationSummaryDto? = null,
-    val error: String? = null
+    val cancelMutation: ReservationCancelMutationState = ReservationCancelMutationState(),
+    val error: String? = null,
+    val actionMessage: String? = null
 ) {
     val reservations: List<ReservationDto>
         get() = pagination.items
@@ -197,8 +239,23 @@ data class MemberReservationsState(
         get() = pagination.isRefreshing
 }
 
-class MemberReservationsViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = ReservationsSaugykla(ApiClient.create(application))
+data class ReservationCancelMutationState(
+    val pendingReservationId: Int? = null
+) {
+    fun isLoading(reservationId: Int?): Boolean {
+        return reservationId != null && reservationId == pendingReservationId
+    }
+}
+
+class MemberReservationsViewModel internal constructor(
+    application: Application,
+    private val repository: ReservationsRepository
+) : AndroidViewModel(application) {
+    constructor(application: Application) : this(
+        application,
+        ReservationsSaugykla(ApiClient.create(application))
+    )
+
     private val _state = MutableStateFlow(MemberReservationsState())
     val state: StateFlow<MemberReservationsState> = _state.asStateFlow()
     private var currentSearch: String = ""
@@ -231,7 +288,7 @@ class MemberReservationsViewModel(application: Application) : AndroidViewModel(a
                 val filters = _state.value.pagination.filters.copy(search = search, status = status)
                 if (isRefresh) repository.refresh() else repository.updateFilters(filters)
             } catch (e: Exception) {
-                _state.update { it.copy(error = e.readApiErrorMessage("Nepavyko gauti rezervaciju.")) }
+                _state.update { it.copy(error = e.readDisplayableApiErrorMessage("Nepavyko gauti rezervaciju.")) }
             }
         }
     }
@@ -251,6 +308,55 @@ class MemberReservationsViewModel(application: Application) : AndroidViewModel(a
     fun refresh() {
         if (_state.value.isRefreshing) return
         loadReservations(isRefresh = true)
+    }
+
+    fun cancelReservation(reservationId: Int) {
+        if (_state.value.cancelMutation.pendingReservationId != null) return
+
+        viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    cancelMutation = ReservationCancelMutationState(pendingReservationId = reservationId),
+                    error = null,
+                    actionMessage = null
+                )
+            }
+
+            try {
+                val result = repository.cancelReservation(reservationId)
+                _state.update { current ->
+                    current.copy(
+                        pagination = current.pagination.copy(
+                            items = current.reservations.map { reservation ->
+                                if (reservation.id == result.reservation.id) result.reservation else reservation
+                            }
+                        ),
+                        cancelMutation = ReservationCancelMutationState(),
+                        actionMessage = result.message
+                    )
+                }
+                runCatching { repository.refresh() }
+            } catch (e: ReservationCancellationException) {
+                _state.update {
+                    it.copy(
+                        cancelMutation = ReservationCancelMutationState(),
+                        error = e.message
+                    )
+                }
+                runCatching { repository.refresh() }
+            } catch (e: Exception) {
+                _state.update {
+                    it.copy(
+                        cancelMutation = ReservationCancelMutationState(),
+                        error = e.readDisplayableApiErrorMessage("Nepavyko atsaukti rezervacijos.")
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearActionMessage() {
+        _state.update { it.copy(actionMessage = null) }
     }
 }
 
@@ -453,11 +559,13 @@ private fun ReservationFilterRow(
 }
 
 @Composable
-private fun MemberReservationListCard(
+fun MemberReservationListCard(
     reservation: ReservationDto,
+    isCancelLoading: Boolean = false,
+    onCancelClick: () -> Unit = {},
     onOpenBook: () -> Unit
 ) {
-    val tone = reservationTone(reservation)
+    val statusStyle = reservation.displayStatus().uiStyle()
 
     Card(
         shape = RoundedCornerShape(20.dp),
@@ -505,16 +613,12 @@ private fun MemberReservationListCard(
                         )
                     }
 
-                    ReservationStatusPill(
-                        label = tone.first,
-                        background = tone.second,
-                        foreground = tone.third
-                    )
+                    StatusBadge(style = statusStyle)
                 }
 
                 if (reservation.is_ready == true) {
                     Text(
-                        text = "Būsena: Paruošta atsiimti",
+                        text = "Būsena: ${stringResource(R.string.reservation_status_ready)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -537,7 +641,7 @@ private fun MemberReservationListCard(
                     Text(
                         text = "Atsiimti iki: ${formatApiDateTime(it)}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (reservation.is_current == true) tone.third else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -553,15 +657,85 @@ private fun MemberReservationListCard(
                     Text(
                         text = "Atsiimti: $it",
                         style = MaterialTheme.typography.bodySmall,
-                        color = tone.third,
+                        color = statusStyle.colorToken.foregroundColor(),
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+
+                if (reservation.can_cancel == true) {
+                    OutlinedButton(
+                        onClick = onCancelClick,
+                        enabled = !isCancelLoading,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (isCancelLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Text(
+                            text = if (isCancelLoading) "Atsaukiama..." else "Atsaukti rezervacija",
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+fun CancelReservationDialog(
+    reservation: ReservationDto?,
+    isLoading: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    if (reservation == null) return
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Atsaukti rezervacija?") },
+        text = {
+            Text(
+                text = "Rezervacija bus atsaukta tik jei serveris vis dar leidzia si veiksma."
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                enabled = !isLoading
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp
+                    )
+                }
+                Text(
+                    text = if (isLoading) "Atsaukiama..." else "Atsaukti",
+                    modifier = Modifier.padding(start = if (isLoading) 8.dp else 0.dp)
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isLoading
+            ) {
+                Text("Grizti")
+            }
+        }
+    )
 }
 
 @Composable
@@ -604,36 +778,6 @@ private fun ReservationCoverPlaceholder(
                     .background(Color(0xFF6C4BFF), RoundedCornerShape(50))
             )
         }
-    }
-}
-
-@Composable
-private fun ReservationStatusPill(
-    label: String,
-    background: Color,
-    foreground: Color
-) {
-    Surface(shape = RoundedCornerShape(999.dp), color = background) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = foreground,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-        )
-    }
-}
-
-private fun reservationTone(reservation: ReservationDto): Triple<String, Color, Color> {
-    val label = reservation.status_label ?: reservation.status ?: "-"
-
-    return when (reservation.status_label) {
-        "Aktyvi" -> Triple(label, Color(0xFFF1EEFF), Color(0xFF6C4BFF))
-        "Paruošta atsiimti" -> Triple(label, Color(0xFFEFF6FF), Color(0xFF2563EB))
-        "Įvykdyta" -> Triple(label, Color(0xFFE8F7F1), Color(0xFF1A936F))
-        "Atšaukta" -> Triple(label, Color(0xFFFFECEC), Color(0xFFE45757))
-        "Pasibaigusi" -> Triple(label, Color(0xFFF3F4F6), Color(0xFF6B7280))
-        else -> Triple(label, Color(0xFFF3F4F6), Color(0xFF6B7280))
     }
 }
 

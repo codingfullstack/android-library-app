@@ -7,9 +7,11 @@ import com.example.libraryapp.data.remote.ApiClient
 import com.example.libraryapp.data.remote.dto.BookDetailsDto
 import com.example.libraryapp.data.remote.dto.MemberDto
 import com.example.libraryapp.data.remote.dto.UserDto
-import com.example.libraryapp.data.remote.readApiErrorMessage
+import com.example.libraryapp.data.remote.readDisplayableApiErrorMessage
 import com.example.libraryapp.data.repository.AuthSaugykla
 import com.example.libraryapp.data.repository.BooksSaugykla
+import com.example.libraryapp.data.repository.ReservationCancellationException
+import com.example.libraryapp.data.repository.ReservationsSaugykla
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +21,7 @@ data class BookDetailsState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isActionLoading: Boolean = false,
+    val cancelReservationId: Int? = null,
     val isSearchingMembers: Boolean = false,
     val book: BookDetailsDto? = null,
     val currentUser: UserDto? = null,
@@ -32,6 +35,7 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
     private val api = ApiClient.create(application)
     private val booksSaugykla = BooksSaugykla(api)
     private val authSaugykla = AuthSaugykla(api)
+    private val reservationsSaugykla = ReservationsSaugykla(api)
 
     private val _state = MutableStateFlow(BookDetailsState())
     val state: StateFlow<BookDetailsState> = _state.asStateFlow()
@@ -63,7 +67,7 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
                 _state.value = _state.value.copy(
                     isLoading = false,
                     isRefreshing = false,
-                    error = e.readApiErrorMessage("Nepavyko gauti knygos detaliu.")
+                    error = e.readDisplayableApiErrorMessage("Nepavyko gauti knygos detaliu.")
                 )
             }
         }
@@ -91,7 +95,7 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isSearchingMembers = false,
-                    error = e.readApiErrorMessage("Nepavyko rasti nariu.")
+                    error = e.readDisplayableApiErrorMessage("Nepavyko rasti nariu.")
                 )
             }
         }
@@ -108,6 +112,8 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
         dueAt: String? = null,
         noDueDate: Boolean = false
     ) {
+        if (_state.value.isActionLoading) return
+
         viewModelScope.launch {
             _state.value = _state.value.copy(
                 isActionLoading = true,
@@ -134,13 +140,15 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isActionLoading = false,
-                    error = e.readApiErrorMessage("Nepavyko išduoti kopijos.")
+                    error = e.readDisplayableApiErrorMessage("Nepavyko išduoti kopijos.")
                 )
             }
         }
     }
 
     fun returnCopy(bookId: Int, copyId: Int) {
+        if (_state.value.isActionLoading) return
+
         viewModelScope.launch {
             _state.value = _state.value.copy(
                 isActionLoading = true,
@@ -160,7 +168,7 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isActionLoading = false,
-                    error = e.readApiErrorMessage("Nepavyko grąžinti kopijos.")
+                    error = e.readDisplayableApiErrorMessage("Nepavyko grąžinti kopijos.")
                 )
             }
         }
@@ -173,6 +181,8 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
         branchId: Int? = null,
         notes: String? = null
     ) {
+        if (_state.value.isActionLoading) return
+
         viewModelScope.launch {
             _state.value = _state.value.copy(
                 isActionLoading = true,
@@ -199,7 +209,7 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isActionLoading = false,
-                    error = e.readApiErrorMessage("Nepavyko sukurti rezervacijos.")
+                    error = e.readDisplayableApiErrorMessage("Nepavyko sukurti rezervacijos.")
                 )
             }
         }
@@ -211,6 +221,8 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
         targetStatus: String,
         reasonNotes: String
     ) {
+        if (_state.value.isActionLoading) return
+
         viewModelScope.launch {
             _state.value = _state.value.copy(
                 isActionLoading = true,
@@ -234,7 +246,42 @@ class BookDetailsViewModel(application: Application) : AndroidViewModel(applicat
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isActionLoading = false,
-                    error = e.readApiErrorMessage("Nepavyko pakeisti kopijos būsenos.")
+                    error = e.readDisplayableApiErrorMessage("Nepavyko pakeisti kopijos būsenos.")
+                )
+            }
+        }
+    }
+
+    fun cancelReservation(bookId: Int, reservationId: Int) {
+        if (_state.value.cancelReservationId != null) return
+
+        viewModelScope.launch {
+            _state.value = _state.value.copy(
+                cancelReservationId = reservationId,
+                actionMessage = null,
+                error = null
+            )
+
+            try {
+                val response = reservationsSaugykla.cancelReservation(reservationId)
+                val updatedBook = booksSaugykla.getBookDetails(bookId)
+
+                _state.value = _state.value.copy(
+                    cancelReservationId = null,
+                    book = updatedBook,
+                    actionMessage = response.message
+                )
+            } catch (e: ReservationCancellationException) {
+                val updatedBook = runCatching { booksSaugykla.getBookDetails(bookId) }.getOrNull()
+                _state.value = _state.value.copy(
+                    cancelReservationId = null,
+                    book = updatedBook ?: _state.value.book,
+                    error = e.message
+                )
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    cancelReservationId = null,
+                    error = e.readDisplayableApiErrorMessage("Nepavyko atsaukti rezervacijos.")
                 )
             }
         }

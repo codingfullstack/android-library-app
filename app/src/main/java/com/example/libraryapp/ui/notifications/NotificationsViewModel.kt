@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.libraryapp.data.pagination.PaginationState
 import com.example.libraryapp.data.remote.ApiClient
 import com.example.libraryapp.data.remote.dto.UserNotificationDto
-import com.example.libraryapp.data.remote.readApiErrorMessage
+import com.example.libraryapp.data.remote.readDisplayableApiErrorMessage
 import com.example.libraryapp.data.repository.NotificationListFilters
 import com.example.libraryapp.data.repository.NotificationsSaugykla
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,7 +58,7 @@ class NotificationsViewModel(application: Application) : AndroidViewModel(applic
             try {
                 if (isRefresh) repository.refresh() else repository.loadFirstPage()
             } catch (e: Exception) {
-                _state.update { it.copy(error = e.readApiErrorMessage("Nepavyko gauti pranesimu.")) }
+                _state.update { it.copy(error = e.readDisplayableApiErrorMessage("Nepavyko gauti pranesimu.")) }
             }
         }
     }
@@ -104,7 +104,7 @@ class NotificationsViewModel(application: Application) : AndroidViewModel(applic
                 repository.refresh()
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
-                    actionMessage = e.readApiErrorMessage("Nepavyko pazymeti pranesimo.")
+                    actionMessage = e.readDisplayableApiErrorMessage("Nepavyko pazymeti pranesimo.")
                 )
             }
         }
@@ -128,7 +128,7 @@ class NotificationsViewModel(application: Application) : AndroidViewModel(applic
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isMarkingRead = false,
-                    actionMessage = e.readApiErrorMessage("Nepavyko pazymeti pranesimu.")
+                    actionMessage = e.readDisplayableApiErrorMessage("Nepavyko pazymeti pranesimu.")
                 )
             }
         }

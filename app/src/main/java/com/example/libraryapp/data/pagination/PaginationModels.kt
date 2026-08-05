@@ -15,6 +15,7 @@ data class PaginationState<T, F>(
     val currentPage: Int = 0,
     val lastPage: Int = 1,
     val nextPage: Int? = null,
+    val totalItems: Int? = null,
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
