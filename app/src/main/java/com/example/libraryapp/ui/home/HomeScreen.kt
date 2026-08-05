@@ -4,17 +4,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,7 +24,6 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
@@ -49,7 +46,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -58,16 +54,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.libraryapp.MainActivity
-import com.example.libraryapp.data.remote.dto.ActiveLoanListItemDto
 import com.example.libraryapp.data.remote.dto.UserDto
 import com.example.libraryapp.ui.common.LibraryAppScaffold
 import com.example.libraryapp.ui.common.RefreshableContent
-import com.example.libraryapp.ui.common.backgroundColor
-import com.example.libraryapp.ui.common.displayStatus
 import com.example.libraryapp.ui.common.SessionViewModel
-import com.example.libraryapp.ui.common.formatApiDateTime
-import com.example.libraryapp.ui.common.foregroundColor
-import com.example.libraryapp.ui.common.uiStyle
 
 @Composable
 fun HomeScreen(
@@ -104,9 +94,6 @@ fun HomeScreen(
     val activeReservations = summary?.active_reservations_count ?: 0
     val overdueLoans = summary?.overdue_loans_count ?: 0
     val notificationsCount = unreadCount
-    val recentLoans = state.loans
-        .sortedByDescending { it.borrowed_at.orEmpty() }
-        .take(4)
 
     fun navigateTopLevel(route: String) {
         navController.navigate(route) {
@@ -140,64 +127,80 @@ fun HomeScreen(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-            item {
-                HeroCard(
-                    libraryName = user?.library_name ?: "Jūsų biblioteka",
-                    greetingRole = greetingRole
-                )
-            }
-
-            item {
-                SearchActionCard(
-                    onClick = { navigateTopLevel("books") }
-                )
-            }
-
-            item {
-                SectionHeader(
-                    title = "Apžvalga",
-                    actionText = "Ziureti daugiau",
-                    onActionClick = { navigateTopLevel("active_loans") }
-                )
-            }
-
-            item {
-                StatsGrid(
-                    items = listOf(
-                        StatUiItem(
-                            title = "Egzemplioriai",
-                            value = bookCopiesCount.toString(),
-                            subtitle = "Iš viso",
-                            icon = Icons.AutoMirrored.Filled.MenuBook,
-                            tint = Color(0xFF1A936F),
-                            background = Color(0xFFE8F7F1)
-                        ),
-                        StatUiItem(
-                            title = "Aktyvu",
-                            value = activeLoans.toString(),
-                            subtitle = "Išduotos knygos",
-                            icon = Icons.Filled.BookmarkBorder,
-                            tint = Color(0xFF5568FE),
-                            background = Color(0xFFEEF1FF)
-                        ),
-                        StatUiItem(
-                            title = "Rezervacijos",
-                            value = activeReservations.toString(),
-                            subtitle = "Aktyvios",
-                            icon = Icons.Filled.AccessTime,
-                            tint = Color(0xFFEF9B0F),
-                            background = Color(0xFFFFF5E3)
-                        ),
-                        StatUiItem(
-                            title = "Vėluoja",
-                            value = overdueLoans.toString(),
-                            subtitle = "Reikia demesio",
-                            icon = Icons.Filled.ErrorOutline,
-                            tint = Color(0xFFE45757),
-                            background = Color(0xFFFFECEC)
-                        )
+                item {
+                    HeroCard(
+                        libraryName = user?.library_name ?: "Jūsų biblioteka",
+                        greetingRole = greetingRole
                     )
-                )
+                }
+
+                item {
+                    SectionHeader(title = "Apžvalga")
+                }
+
+            when {
+                state.isLoading && summary == null -> {
+                    item { LoadingCard() }
+                }
+
+                state.error != null && summary == null -> {
+                    item {
+                        ErrorCard(
+                            message = state.error ?: "Nepavyko gauti duomenu.",
+                            onRetry = { viewModel.loadDashboard() }
+                        )
+                    }
+                }
+
+                summary != null -> {
+                    item {
+                        StatsGrid(
+                            items = listOf(
+                                StatUiItem(
+                                    title = "Egzemplioriai",
+                                    value = bookCopiesCount.toString(),
+                                    subtitle = "Iš viso",
+                                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                                    tint = Color(0xFF1A936F),
+                                    background = Color(0xFFE8F7F1)
+                                ),
+                                StatUiItem(
+                                    title = "Aktyvios paskolos",
+                                    value = activeLoans.toString(),
+                                    subtitle = "Išduotos knygos",
+                                    icon = Icons.Filled.BookmarkBorder,
+                                    tint = Color(0xFF5568FE),
+                                    background = Color(0xFFEEF1FF)
+                                ),
+                                StatUiItem(
+                                    title = "Aktyvios rezervacijos",
+                                    value = activeReservations.toString(),
+                                    subtitle = "Laukia arba paruoštos",
+                                    icon = Icons.Filled.AccessTime,
+                                    tint = Color(0xFFEF9B0F),
+                                    background = Color(0xFFFFF5E3)
+                                ),
+                                StatUiItem(
+                                    title = "Vėluoja",
+                                    value = overdueLoans.toString(),
+                                    subtitle = "Reikia demesio",
+                                    icon = Icons.Filled.ErrorOutline,
+                                    tint = Color(0xFFE45757),
+                                    background = Color(0xFFFFECEC)
+                                )
+                            )
+                        )
+                    }
+                }
+            }
+
+            if (state.error != null && summary != null) {
+                item {
+                    ErrorCard(
+                        message = state.error ?: "Nepavyko atnaujinti duomenu.",
+                        onRetry = { viewModel.loadDashboard(isRefresh = true) }
+                    )
+                }
             }
 
             item {
@@ -210,45 +213,6 @@ fun HomeScreen(
                     onBorrow = { navigateTopLevel("qr_scanner") },
                     onReserve = { navigateTopLevel("books") },
                     onReturn = { navigateTopLevel("active_loans") }
-                )
-            }
-
-            item {
-                SectionHeader(
-                    title = "Naujausia veikla",
-                    actionText = "Ziureti viska",
-                    onActionClick = { navigateTopLevel("active_loans") }
-                )
-            }
-
-            if (state.isLoading) {
-                item {
-                    LoadingCard()
-                }
-            } else if (state.error != null) {
-                item {
-                    ErrorCard(
-                        message = state.error ?: "Nepavyko gauti duomenu.",
-                        onRetry = { viewModel.loadDashboard() }
-                    )
-                }
-            } else if (recentLoans.isEmpty()) {
-                item {
-                    EmptyActivityCard()
-                }
-            } else {
-                items(recentLoans) { loan ->
-                    RecentLoanCard(
-                        loan = loan,
-                        onClick = { navigateTopLevel("active_loans") }
-                    )
-                }
-            }
-
-            item {
-                BottomPromptCard(
-                    user = user,
-                    onPrimaryClick = { navigateTopLevel("qr_scanner") }
                 )
             }
             }
@@ -295,7 +259,7 @@ private fun HeroCard(
                     .background(
                         color = Color.White.copy(alpha = 0.06f),
                         shape = CircleShape
-                    ),
+                    )
             )
 
             Row(
@@ -481,46 +445,6 @@ private fun HeroArtwork() {
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun SearchActionCard(
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp,
-        shadowElevation = 1.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Search,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = "Ieškoti knygos, autoriaus ar ISBN",
-                modifier = Modifier.weight(1f),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyLarge
-            )
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
         }
     }
 }
@@ -743,78 +667,6 @@ private fun QuickActionCard(
 }
 
 @Composable
-private fun RecentLoanCard(
-    loan: ActiveLoanListItemDto,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(
-                        color = statusDotAtgalground(loan),
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = loan.user?.name?.take(1)?.uppercase() ?: "?",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = statusDotColor(loan)
-                )
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = loan.user?.name ?: "Nežinomas skaitytojas",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = loan.bookCopy?.book?.title ?: "Be pavadinimo",
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Kopija: ${loan.bookCopy?.inventory_code ?: "-"}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Text(
-                text = formatApiDateTime(loan.borrowed_at),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (loan.is_overdue == true) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
-            )
-        }
-    }
-}
-
-@Composable
 private fun NotificationAction(
     count: Int,
     onClick: () -> Unit
@@ -888,98 +740,4 @@ private fun ErrorCard(
         }
     }
 }
-
-@Composable
-private fun EmptyActivityCard() {
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = "Kol kas aktyvios veiklos nėra",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = "Kai bus išduotų knygų, čia matysite naujausius įrašus.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun BottomPromptCard(
-    user: UserDto?,
-    onPrimaryClick: () -> Unit
-) {
-    Card(
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFF1FAF6))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = "Naudokite QR kodą",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "${user?.library_name ?: "Bibliotekoje"} greičiausias kelias išduoti, grąžinti arba patikrinti kopiją yra skenavimas.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Button(onClick = onPrimaryClick) {
-                    Text("Skenuoti dabar")
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = Color.White
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.QrCodeScanner,
-                    contentDescription = null,
-                    tint = Color(0xFF17875B),
-                    modifier = Modifier
-                        .padding(18.dp)
-                        .size(54.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun statusDotAtgalground(loan: ActiveLoanListItemDto): Color {
-    return loan.displayStatus().uiStyle().colorToken.backgroundColor()
-}
-
-@Composable
-private fun statusDotColor(loan: ActiveLoanListItemDto): Color {
-    return loan.displayStatus().uiStyle().colorToken.foregroundColor()
-}
-
-
-
-
-
-
-
-
 

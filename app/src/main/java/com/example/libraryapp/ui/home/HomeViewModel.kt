@@ -4,12 +4,10 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.libraryapp.data.remote.ApiClient
-import com.example.libraryapp.data.remote.readApiErrorMessage
-import com.example.libraryapp.data.remote.dto.ActiveLoanListItemDto
-import com.example.libraryapp.data.remote.dto.BookDto
+import com.example.libraryapp.data.remote.SessionExpiredSignal
+import com.example.libraryapp.data.remote.isSessionExpiredError
+import com.example.libraryapp.data.remote.readDisplayableApiErrorMessage
 import com.example.libraryapp.data.remote.dto.DashboardSummaryDto
-import com.example.libraryapp.data.repository.BooksSaugykla
-import com.example.libraryapp.data.repository.LoansSaugykla
 import com.example.libraryapp.data.repository.NotificationsSaugykla
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,8 +19,6 @@ import kotlinx.coroutines.supervisorScope
 data class HomeState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
-    val books: List<BookDto> = emptyList(),
-    val loans: List<ActiveLoanListItemDto> = emptyList(),
     val dashboardSummary: DashboardSummaryDto? = null,
     val error: String? = null,
 )
@@ -30,8 +26,6 @@ data class HomeState(
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val api = ApiClient.create(application)
-    private val booksSaugykla = BooksSaugykla(api)
-    private val loansSaugykla = LoansSaugykla(api)
     private val notificationsSaugykla = NotificationsSaugykla(api)
 
     private val _state = MutableStateFlow(HomeState())
@@ -58,25 +52,27 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 supervisorScope {
                     val dashboardDeferred = async { api.getDashboardSummary().summary }
-                    val booksDeferred = async { booksSaugykla.getBooks() }
-                    val loansDeferred = async { loansSaugykla.getActiveLoans() }
                     val unreadCountDeferred = async { notificationsSaugykla.refreshUnreadCount() }
+                    val summary = dashboardDeferred.await()
 
                     _state.value = _state.value.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        dashboardSummary = dashboardDeferred.await(),
-                        books = booksDeferred.await().data,
-                        loans = loansDeferred.await().data,
+                        dashboardSummary = summary,
                         error = null
                     )
                     unreadCountDeferred.await()
                 }
             } catch (e: Exception) {
+                if (e.isSessionExpiredError() || SessionExpiredSignal.isExpired.value) {
+                    _state.value = HomeState(isLoading = false)
+                    return@launch
+                }
+
                 _state.value = _state.value.copy(
                     isLoading = false,
                     isRefreshing = false,
-                    error = e.readApiErrorMessage("Nepavyko gauti pagrindinio puslapio duomenu.")
+                    error = e.readDisplayableApiErrorMessage("Nepavyko gauti pagrindinio puslapio duomenu.")
                 )
             } finally {
                 isDashboardRequestRunning = false
